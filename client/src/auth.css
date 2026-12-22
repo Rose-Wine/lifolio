@@ -1,0 +1,34 @@
+.access{min-height:100dvh;display:grid;place-items:center;padding:32px 18px}
+.accessBook{display:grid;grid-template-columns:42% 58%;width:min(860px,100%);min-height:550px;
+  border-radius:10px 18px 18px 10px;background:var(--paper) url('/paper.svg');background-blend-mode:multiply;
+  box-shadow:0 2px #c1ad8d,0 5px #fff1d9,0 7px #957751,0 10px #62432e,0 24px 55px #39210e40}
+.journalCover{--cover:#404426;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(90deg,#0002,transparent 4%,transparent 94%,#0004),var(--cover) url('/paper.svg');
+  background-blend-mode:multiply;color:#e1c08c;font:italic 20px Georgia,serif;
+  border-radius:10px 3px 3px 10px;box-shadow:inset -6px 0 8px #16170830,6px 0 14px #613d2026}
+.journalCover:before{content:'';position:absolute;inset:16px;border:1px solid #d7b87685;border-radius:4px;outline:1px solid #d7b87642;outline-offset:4px}
+.journalCover .logo{display:flex;align-items:center;gap:10px;font-size:40px;color:#fff1ce}
+.journalCover>svg{width:90%;height:auto;stroke-width:1.15;margin:35px 0}
+.accessForm,.accessBook>p{align-self:center;margin:42px clamp(24px,5vw,65px)}
+.accessForm h1{font-size:clamp(26px,4vw,34px)}
+.accessForm p{margin:8px 0 26px;font-size:15px}
+.accessForm fieldset{border:0;padding:0;margin:0;min-width:0}
+.accessForm label{margin-bottom:6px}
+.accessForm input{font-size:16px;background:#fffdf6;border-color:#cdbd9f;height:46px}
+.accessForm label input{margin-bottom:18px}
+.passwordField{position:relative}
+.passwordField input{padding-right:46px}
+.passwordField button{position:absolute;right:0;top:0;width:46px;height:46px;color:var(--quiet)}
+.accessForm small{margin-top:8px}
+.accessForm .primary{width:100%;margin:24px 0 20px;height:46px;font-size:16px}
+.accessSwitch{text-align:center;font-size:14px;color:var(--quiet)}
+.accessSwitch button{color:var(--leather);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.accessForm [role=alert],form [role=alert]{color:#963c25;margin:12px 0 0}
+.profileDrop small,form p{overflow-wrap:anywhere}
+@media(max-width:680px){
+  .accessBook{grid-template-columns:100%;max-width:440px;min-height:0}
+  .journalCover{border-radius:10px 18px 0 0;padding:27px}
+  .journalCover .logo{font-size:30px}
+  .journalCover>svg,.journalCover>div:last-child{display:none}
+  .accessForm{margin:30px 24px}
+}

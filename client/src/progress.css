@@ -1,0 +1,17 @@
+.progressFields .line label{min-width:100px}
+.progressFields .progress{margin:-5px 0 14px}
+.countControls{display:flex;align-items:center;gap:10px;color:var(--green);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.countControls span{text-align:center;overflow-wrap:anywhere}
+.countControls button{border:1px solid #c7b593;background:#fff9eb;border-radius:8px;min-width:40px;min-height:34px;font-weight:650}
+.countControls button:last-child{background:var(--green);color:white;border-color:var(--green)}
+.countControls button:disabled{opacity:.45;cursor:default}
+.countControls button:enabled:hover{box-shadow:0 0 0 2px #b89f68}
+.monthGoals .countRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;padding-block:7px}
+.journeyList .countControls{justify-content:flex-end;margin:-4px 0 18px}
+.journeyList .countControls+.keepsake{border-top:1px solid var(--rule)}
+.goalReport .countStatus{display:grid;text-align:right;white-space:normal;max-width:52%;overflow-wrap:anywhere}
+@media(max-width:680px){
+ .monthGoals .countRow{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px}
+ .monthGoals .countControls{grid-column:1/-1;grid-row:2;justify-content:space-between}
+ .countControls button{min-height:40px;min-width:46px}
+}

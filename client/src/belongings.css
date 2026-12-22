@@ -1,0 +1,20 @@
+.inventoryFilters{display:grid;grid-template-columns:1fr minmax(125px,24%);gap:10px;margin-bottom:16px}
+.inventory .itemRow{padding:14px 0}
+.inventory .itemRow .print{flex:none;width:65px;height:65px;border-radius:7px;overflow:hidden}
+.inventory .itemRow .print svg{width:30px;height:30px}
+.inventory .itemPrice{max-width:40%;text-align:right;overflow-wrap:anywhere}
+.itemPrice small{justify-content:end;margin-top:4px}
+.itemForm .line label{min-width:135px}
+.itemForm .expenseChoice{background:#eee7d4;border-radius:9px;padding:12px;margin-bottom:14px;overflow-wrap:anywhere}
+.expenseChoice label{margin-bottom:6px}
+.expenseChoice svg{vertical-align:middle}
+.expenseChoice .link{margin-top:7px;text-align:left}
+.itemForm>small,.itemForm details{margin-bottom:15px}
+.itemForm summary{cursor:pointer;color:var(--leather);margin-bottom:10px}
+@media(max-width:560px){
+ .inventoryFilters{grid-template-columns:1fr;gap:3px}
+ .inventory .itemRow .print{width:40px;height:45px}
+ .inventory .itemRow{gap:8px}
+ .inventory .itemRow>svg{display:none}
+ .inventory .itemRow small{font-size:12px}
+}

@@ -1,0 +1,22 @@
+.ledgerTotals,.ledgerFilters{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ledgerTotals{padding:8px 0 16px}
+.ledgerTotals>div{flex:1;min-width:115px}
+.ledgerTotals strong,.ledgerTotals .link{display:inline-flex;margin-top:5px}
+.ledgerTotals strong{font:500 20px Lora,serif}
+.ledgerFilters{gap:10px}
+.ledgerFilters input{flex:2 1 195px;min-width:0}
+.ledgerFilters select{flex:1 1 130px;min-width:0}
+.filteredSum{font-size:14px;padding:18px 0 0}
+.ledgerDay{margin-top:20px;background:#efe6d1;color:var(--green);padding:10px 12px;font-size:14px;border-radius:6px}
+.ledgerEntry{padding:8px 12px}
+.ledgerEntry strong{width:24%;text-align:right;font-weight:550}
+.ledgerEntry:hover{background:#f6eedd}
+.dailyAmount{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-block:18px 6px}
+@media(max-width:620px){
+ .ledgerEntry{display:grid;grid-template-columns:1fr auto;gap:3px;padding-inline:5px}
+ .ledgerEntry .fill{padding:0}
+ .ledgerEntry strong{grid-column:2;grid-row:1/3;width:auto}
+ .ledgerEntry>small{grid-column:1;white-space:normal}
+ .ledgerFilters input{flex-basis:100%}
+ .ledgerFilters select{padding-inline:5px;font-size:13px;flex-basis:110px}
+}

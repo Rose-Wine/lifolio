@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import mongoose from 'mongoose'
+import { createApp } from '../src/app.js'
+import { authRouter } from '../src/auth.js'
+import { readConfig } from '../src/config.js'
+import { User, publicProfile, signup } from '../src/user.js'
+
+test('registration normalizes emails, rejects weak input and disallows extra fields', () => {
+  const fields = { email: ' A@Example.org ', password: randomUUID(), name: ' Test ' }
+  assert.equal(signup.parse(fields).email, 'a@example.org')
+  for (const change of [{ name: '  ' }, { password: 'short' }, { email: {} }, { sessions: [] }]) {
+    assert.equal(signup.safeParse({ ...fields, ...change }).success, false)
+  }
+  const output = publicProfile(new User({ ...fields, passwordHash: 'secret', sessions: ['private'] }))
+  assert.equal(output.name, ' Test ')
+  assert.ok(!('passwordHash' in output || 'sessions' in output))
+})
+
+test('unauthenticated requests fail before accessing the database', async t => {
+  const auth = await authRouter({ secret: randomUUID(), users: {} })
+  const server = createApp(null, auth).listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/auth/'
+  assert.equal((await fetch(url + 'me')).status, 401)
+  assert.equal((await fetch(url + 'me', { headers: { cookie: 'lifolio=invalid' } })).status, 401)
+  assert.equal((await fetch(url + 'logout', { method: 'POST' })).status, 403)
+  const response = await fetch(url + 'register', { method: 'POST', body: '{}',
+    headers: { 'X-Lifolio': '1', 'Content-Type': 'application/json' } })
+  assert.equal(response.status, 400)
+})
+
+// Explicit opt-in only. Uses the running dev proxy and its local API.
+test('Atlas account lifecycle through the client proxy', { skip: process.env.TEST_ATLAS !== 'yes' }, async t => {
+  const { uri } = readConfig(process.env)
+  await mongoose.connect(uri, { dbName: 'lifolio', autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 10000 })
+  const email = 'lifolio-test-' + randomUUID() + '@example.invalid'
+  const password = randomUUID()
+  t.after(async () => {
+    try {
+      await User.deleteOne({ email })
+      assert.equal(await User.exists({ email }), null)
+    } finally {
+      await mongoose.disconnect()
+    }
+  })
+  async function call(path, status, body, cookie = '', account = '') {
+    const response = await fetch('http://127.0.0.1:5174/api/auth/' + path, {
+      method: body ? (path === 'profile' ? 'PUT' : 'POST') : 'GET',
+      headers: { 'Content-Type': 'application/json', 'X-Lifolio': '1', 'X-Account': account, cookie },
+      body: JSON.stringify(body), redirect: 'error'
+    })
+    assert.equal(response.status, status, path)
+    const header = response.headers.get('set-cookie')
+    if (header && status !== 204) {
+      assert.ok(header.includes('HttpOnly') && header.includes('SameSite=Lax'))
+    }
+    const data = status === 204 ? null : await response.json()
+    if (data?.user) assert.ok(!('passwordHash' in data.user || 'sessions' in data.user))
+    return { user: data?.user, cookie: header?.split(';')[0] }
+  }
+  const signupData = { email, password, name: 'Test' }
+  const first = await call('register', 201, signupData)
+  const stored = await User.findOne({ email }).select('+passwordHash')
+  assert.ok(stored.passwordHash.startsWith('$argon2id$'))
+  await call('register', 409, { ...signupData, email: email.toUpperCase() })
+  await call('login', 401, { email, password: randomUUID() })
+  const { id } = first.user
+  const profile = { name: 'Updated', motto: 'Hello', bio: '', location: '', interests: '', occupation: '' }
+  await call('profile', 401, profile, first.cookie, 'another-user')
+  await call('profile', 400, { ...profile, email }, first.cookie, id)
+  await call('profile', 200, profile, first.cookie, id)
+  await call('logout', 204, {}, first.cookie)
+  await call('me', 401, undefined, first.cookie)
+  const second = await call('login', 200, { email, password })
+  assert.equal((await call('me', 200, undefined, second.cookie)).user.name, 'Updated')
+  await call('logout', 204, {}, second.cookie)
+})

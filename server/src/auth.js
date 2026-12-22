@@ -1,0 +1,118 @@
+import { randomUUID } from 'node:crypto'
+import express from 'express'
+import cookieParser from 'cookie-parser'
+import { rateLimit } from 'express-rate-limit'
+import jwt from 'jsonwebtoken'
+import argon2 from 'argon2'
+import { credentials, signup, profile, publicProfile, User } from './user.js'
+import { planner } from './planner.js'
+import { journal } from './journal.js'
+
+const lifetime = 7 * 24 * 60 * 60
+const hash = password => argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 })
+const invalid = { error: 'Email or password is incorrect.' }
+const expired = { error: 'Please log in again.' }
+
+export async function authRouter({ secret, secure, users = User }) {
+  if (!secret || secret.length < 32) throw new Error('Set a random JWT_SECRET of at least 32 characters.')
+  const router = express.Router()
+  const cookie = secure ? '__Host-lifolio' : 'lifolio'
+  const options = { httpOnly: true, sameSite: 'lax', secure, path: '/' }
+  const dummy = await hash(randomUUID())
+  const limit = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7',
+    legacyHeaders: false, skipSuccessfulRequests: true,
+    message: { error: 'Too many attempts. Please try again in 15 minutes.' }
+  })
+
+  router.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    // The UI uses a same-origin proxy. Never allow cross-origin credentialed requests.
+    const content=req.path.startsWith('/journal/files/')?'application/octet-stream':'application/json'
+    if (req.method !== 'GET' && (!req.is(content) || req.get('X-Lifolio') !== '1' ||
+      req.get('Sec-Fetch-Site') === 'cross-site')) {
+      return res.status(403).json({ error: 'Request blocked.' })
+    }
+    next()
+  }, cookieParser())
+  router.use(['/auth','/tasks','/events'], express.json({ limit: '20kb' }))
+
+  function issue(res, user, id, status) {
+    const token = jwt.sign({}, secret, { subject: user.id, jwtid: id,
+      expiresIn: lifetime, algorithm: 'HS256', issuer: 'lifolio' })
+    res.cookie(cookie, token, { ...options, maxAge: lifetime * 1000 })
+    res.status(status).json({ user: publicProfile(user) })
+  }
+
+  router.post('/auth/register', limit, async (req, res) => {
+    const parsed = signup.safeParse(req.body)
+    if (!parsed.success) return res.status(400).json({ error: 'Enter a name, a valid email and a password of 15–256 characters.' })
+    const { name, email, password } = parsed.data
+    const id = randomUUID()
+    const user = await users.create({ name, email, passwordHash: await hash(password), sessions: [id] })
+    issue(res, user, id, 201)
+  })
+
+  router.post('/auth/login', limit, async (req, res) => {
+    const parsed = credentials.safeParse(req.body)
+    if (!parsed.success) return res.status(401).json(invalid)
+    const { email, password } = parsed.data
+    const user = await users.findOne({ email }).select('+passwordHash')
+    const matches = await argon2.verify(user?.passwordHash ?? dummy, password)
+    if (!user || !matches) return res.status(401).json(invalid)
+    const id = randomUUID()
+    const current = await users.findOneAndUpdate({ _id: user.id },
+      { $push: { sessions: { $each: [id], $slice: -10 } } }, { new: true })
+    if (!current) return res.status(401).json(invalid)
+    issue(res, current, id, 200)
+  })
+
+  // Match the token's session on each database operation so logout revokes it immediately.
+  router.use((req, res, next) => {
+    try {
+      const { sub, jti } = jwt.verify(req.cookies[cookie], secret, { algorithms: ['HS256'], issuer: 'lifolio' })
+      req.sessionFilter = { _id: sub, sessions: jti }
+    } catch {
+      if (req.path !== '/auth/logout') return res.status(401).json(expired)
+    }
+    next()
+  })
+
+  router.post('/auth/logout', async (req, res) => {
+    if (req.sessionFilter) await users.updateOne(req.sessionFilter, { $pull: { sessions: req.sessionFilter.sessions } })
+    res.clearCookie(cookie, options).sendStatus(204)
+  })
+
+  router.get('/auth/me', async (req, res) => {
+    const user = await users.findOne(req.sessionFilter)
+    if (!user) return res.status(401).json(expired)
+    res.json({ user: publicProfile(user) })
+  })
+
+  router.put('/auth/profile', async (req, res) => {
+    const parsed = profile.safeParse(req.body)
+    if (!parsed.success) return res.status(400).json({ error: 'Check your profile fields and display name.' })
+    if (req.get('X-Account') !== req.sessionFilter._id) return res.status(401).json(expired)
+    const user = await users.findOneAndUpdate(req.sessionFilter, { $set: parsed.data }, { new: true })
+    if (!user) return res.status(401).json(expired)
+    res.json({ user: publicProfile(user) })
+  })
+
+  router.use(async (req,res,next) => {
+    if (!req.sessionFilter) return res.status(401).json(expired)
+    if (req.get('X-Account') !== req.sessionFilter._id || !await users.exists(req.sessionFilter)) {
+      return res.status(401).json(expired)
+    }
+    req.owner = req.sessionFilter._id
+    next()
+  })
+  router.use('/journal',journal)
+  router.use(planner)
+
+  router.use((error, req, res, next) => {
+    if (error.code === 11000) return res.status(409).json({ error: 'Could not create this account. Try logging in or use another email.' })
+    if ([400, 413, 415].includes(error.status)) return res.status(error.status).json({ error: 'Invalid request.' })
+    res.status(503).json({ error: 'Account service unavailable. Please try again.' })
+  })
+  return router
+}

@@ -1,0 +1,1 @@
+{"name":"lifolio","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"@fontsource-variable/dm-sans":"^5.3.1","@fontsource/lora":"^5.3.1","lucide-react":"^1.94.0","react":"^19.3.1","react-dom":"^19.3.1","recharts":"^3.11.3","vite":"^7.3.8"}}

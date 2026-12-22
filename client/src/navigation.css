@@ -1,0 +1,61 @@
+.monthGoals{margin:0 0 22px;padding:15px 18px;background:#f1f4eb;border:1px solid #dce5d7;border-radius:12px}
+.monthGoals h2{font-size:19px}
+.monthGoals .progress{margin:10px 0 0}
+.monthGoals progress{background:#dce4d6}
+.monthGoals .row+.row{border-color:#dce5d7}
+.monthGoals .tick svg{width:15px}
+.dismissNav{display:none}
+.collapseNav{color:var(--green);height:36px;width:32px;border-radius:8px}
+.collapseNav:hover{background:var(--soft)}
+@media(min-width:971px){
+  aside{transition:width .22s ease;overflow-x:hidden}
+  aside button{white-space:nowrap}
+  main{transition:margin-left .22s ease}
+  aside.compact{width:76px;padding-inline:10px}
+  aside.compact+main{margin-left:76px}
+  aside.compact button{font-size:0;gap:0;justify-content:center;padding-inline:0}
+  aside.compact label{height:1px;background:#d9ddcf;font-size:0;margin:16px 9px 10px}
+  aside.compact .bottom button span:nth-child(2),aside.compact .bottom button:last-child svg{display:none}
+}
+@media(max-width:970px){
+  .collapseNav{display:none}
+  aside .dismissNav{display:flex;position:absolute;right:8px;top:17px;padding:9px}
+}
+.book{position:relative}
+.corner{position:absolute;bottom:13px;width:62px;height:62px;color:#725831;z-index:2;align-items:end;padding:0 7px 7px;transition:filter .2s}
+.corner.prev{left:9px;justify-content:start;background:linear-gradient(45deg,#c3aa7b,#f4e4c3 46%,#ab91636b 48%,transparent 53%);border-bottom-left-radius:7px}
+.corner.next{right:9px;justify-content:end;background:linear-gradient(-45deg,#c3aa7b,#f4e4c3 46%,#ab91636b 48%,transparent 53%);border-bottom-right-radius:7px}
+.corner:hover{filter:contrast(1.25);color:#2d4b36}
+.turnLayer{position:absolute;inset:8px 9px 13px;z-index:3;pointer-events:none;perspective:1800px;overflow:clip;overflow-clip-margin:30px}
+.sheet,.stationary,.face{position:absolute;inset:0}
+.sheet,.stationary{width:50%}
+.forward .sheet,.backward .stationary{left:50%}
+.sheet{transform-origin:left;transform-style:preserve-3d;animation:flip .68s cubic-bezier(.38,.05,.25,1) forwards;--angle:-180deg}
+.backward .sheet{transform-origin:right;--angle:180deg}
+.face{backface-visibility:hidden;overflow:hidden;background:#fff9e9}
+.face.back{transform:rotateY(180deg)}
+.face:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#674c2130,#55350b55,transparent);animation:shade .68s ease both}
+.stationary{overflow:hidden;background:#fff9e9}
+.turnLayer .leaf{min-height:100%}
+.phoneSheet{display:none}
+@keyframes flip{
+  0%{transform:rotateY(0deg)}
+  50%{transform:rotateY(calc(var(--angle) * .5)) skewY(-2deg)}
+  100%{transform:rotateY(var(--angle))}
+}
+@keyframes shade{0%,100%{opacity:0}50%{opacity:1}}
+@media(max-width:760px){
+  .corner{bottom:12px;width:52px;height:52px;padding:0 4px 4px}
+  .corner.prev{left:6px}
+  .corner.next{right:6px}
+  .monthGoals{padding:12px}
+  .monthGoals h2{font-size:16px;gap:6px}
+  .turnLayer{inset:6px 6px 12px;overflow:hidden}
+  .turnLayer .sheet{left:0;width:100%}
+  .stationary,.face.front,.face.back{display:none}
+  .phoneSheet{display:block}
+  .turnLayer .leaf{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  aside,main{transition:none}
+}

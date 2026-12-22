@@ -1,0 +1,38 @@
+.reportNav,.period,.switch,.ringLayout,.ringLayout dt{display:flex;align-items:center;gap:10px}
+.reportNav{justify-content:space-between;flex-wrap:wrap}
+.switch{background:#ebece4;padding:4px;border-radius:11px;gap:2px}
+.switch button{padding:8px 16px;font-size:14px;border-radius:8px}
+.switch [aria-pressed=true]{color:white;background:var(--green)}
+.period h2{font-size:20px;text-align:center}
+.period button{min-width:28px;min-height:36px}
+.reports .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reports section{container-type:inline-size}
+.spendingTrend,.goalReport{grid-column:1/-1}
+.goalReport .progress strong{flex:none;color:var(--green)}
+.goalReport .row small{color:var(--green);font-weight:600}
+.trendPlot{height:clamp(180px,24vw,255px);font-variant-numeric:tabular-nums}
+.dayDetails{background:#fffaef;border:1px solid var(--rule);border-radius:9px;padding:10px 14px;box-shadow:0 4px 15px #392a1f1a;max-width:min(210px,48cqw)}
+.dayDetails strong{display:block;font:500 19px Lora,serif;margin:4px 0}
+.dayDetails small{white-space:normal}
+.ringLayout{justify-content:space-evenly;gap:clamp(16px,6cqw,42px);padding-block:8px}
+.ring{width:164px;height:164px;position:relative;flex:none}
+.ring>div:last-child{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
+.ring b{font:500 clamp(20px,7cqw,30px) Lora,serif;color:var(--green);max-width:110px;overflow-wrap:anywhere;text-align:center}
+.ringLayout dl{margin:0;display:grid;gap:16px;flex:1;max-width:210px}
+.ringLayout dt{color:#646c60;font-size:14px;gap:7px}
+.ringLayout dd{margin:3px 0 0 17px;font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.ringLayout i{height:10px;width:10px}
+.reports p{border-top:1px solid var(--rule);margin:13px 0 0;padding-top:14px}
+.categoryBar{margin-top:16px;font-size:14px}
+.categoryBar progress{height:8px;margin-bottom:0}
+@container (max-width:315px){
+  .ringLayout{flex-direction:column}
+  .ringLayout dl{display:flex;justify-content:space-around;max-width:none;width:100%}
+}
+@media(max-width:760px){
+  .period{order:3;flex-basis:100%;justify-content:space-between;gap:3px}
+  .period h2{font-size:17px}
+  .reports .grid{grid-template-columns:minmax(0,1fr)}
+  .switch button{padding:8px 11px}
+  .reportNav .outline{padding:0 10px}
+}
