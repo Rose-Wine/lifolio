@@ -52,6 +52,23 @@ test('production serves the built journal and its assets alongside the API', {
   assert.ok(assets.some(path=>path.endsWith('.js')))
   assert.ok(assets.some(path=>path.endsWith('.css')))
   for(const path of assets)assert.equal((await fetch(base+path)).status,200)
+  assert.match(html,/rel="manifest" href="\/manifest.webmanifest"/)
+  assert.match(html,/rel="apple-touch-icon" href="\/lifolio-180.png"/)
+  const manifest=await fetch(base+'/manifest.webmanifest')
+  assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/)
+  const {icons,display,start_url}=await manifest.json()
+  assert.equal(display,'standalone')
+  assert.equal(start_url,'/#my-day')
+  for(const size of [180,192,512]){
+    const path='/lifolio-'+size+'.png'
+    if(size!==180)assert.ok(icons.some(icon=>icon.src===path&&icon.sizes===size+'x'+size))
+    const icon=await fetch(base+path)
+    assert.equal(icon.headers.get('content-type'),'image/png')
+    const png=Buffer.from(await icon.arrayBuffer())
+    assert.equal(png.readUInt32BE(16),size)
+    assert.equal(png.readUInt32BE(20),size)
+  }
+  assert.match((await fetch(base+'/sw.js')).headers.get('content-type'),/javascript/)
   assert.equal((await fetch(base+'/api/health')).status,200)
   assert.equal((await fetch(base+'/missing.js')).status,404)
 })

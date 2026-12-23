@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Eye, EyeOff, Sprout } from 'lucide-react'
 import './auth.css'
 import { ThemeButton } from './ThemeButton'
+import { InstallButton } from './Install'
 
 async function request(path, body, account) {
   const response = await fetch('/api/auth/' + path, {
@@ -77,6 +78,7 @@ function AccessForm({ enter, notice }) {
         </button>
       </div>
     </fieldset>
+    <InstallButton/>
   </form>
 }
 

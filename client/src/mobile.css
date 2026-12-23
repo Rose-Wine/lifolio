@@ -1,0 +1,43 @@
+.accessForm .installApp{
+  display:flex;margin:18px auto 0;min-height:40px;font-size:14px;color:var(--green);
+}
+.installGuide{text-align:left}
+.installGuide .line h2{display:flex;font-size:22px}
+.installGuide .line button{width:40px;height:40px;justify-content:center}
+.installGuide .dialogBody p{font-size:15px;line-height:1.6;margin:8px 0 16px}
+.installGuide .dialogBody strong{font:600 15px 'DM Sans Variable',sans-serif}
+.installGuide .dialogBody small{line-height:1.5;margin:0;padding:0;border:0}
+.appTabs{display:none}
+@media(display-mode:standalone){
+  .installApp{display:none}
+  .access{padding-block:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom))}
+}
+@media(max-width:970px){
+  :root{scroll-padding-top:calc(60px + env(safe-area-inset-top))}
+  header{padding-top:calc(4px + env(safe-area-inset-top))}
+  aside{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  aside .dismissNav{top:calc(17px + env(safe-area-inset-top))}
+  header,main .pageContent,aside{
+    padding-left:max(var(--gutter,17px),env(safe-area-inset-left));
+    padding-right:max(var(--gutter,17px),env(safe-area-inset-right));
+  }
+  header{--gutter:8px}
+  input,textarea,select,.momentInput input,.historyFilters input,.historyFilters select{font-size:16px}
+  dialog{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px)}
+  .profileDrop>button{min-height:44px}
+}
+@media(max-width:970px) and (display-mode:standalone){
+  :root{--tab-height:calc(62px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--tab-height)}
+  main{padding-bottom:var(--tab-height)}
+  .diarySheet{min-height:max(400px,calc(100svh - 204px - var(--tab-height) - env(safe-area-inset-top)))}
+  .appTabs{
+    position:fixed;inset:auto 0 0;z-index:2;height:var(--tab-height);
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background:var(--cover);background-blend-mode:multiply;border-top:1px solid #ac915c;
+    box-shadow:0 -4px 12px #21180922;
+  }
+  .appTabs button{flex-direction:column;gap:5px;font-size:clamp(10px,2.8vw,12px);color:#e5decf}
+  .appTabs button[aria-current]{color:#ffda9e;background:#fff5d90e;box-shadow:inset 0 3px #deb474}
+  .planSaving{bottom:calc(var(--tab-height) + 8px)}
+}
