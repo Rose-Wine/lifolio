@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Lifolio",
+  "short_name": "Lifolio",
+  "description": "Your daily planner and personal journal.",
+  "start_url": "/#my-day",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#393a21",
+  "background_color": "#393a21",
+  "icons": [
+    { "src": "/lifolio-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/lifolio-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/lifolio-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

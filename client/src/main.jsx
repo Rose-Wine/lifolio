@@ -25,6 +25,8 @@ import {key,local,shift,pretty,money,clock,total,highlights} from './data'
 import {Auth} from './Auth'
 import {ThemeButton} from './ThemeButton'
 import './theme.css'
+import {InstallButton} from './Install'
+import './mobile.css'
 import {FileOwner} from './Journey'
 
 const pages = {'My Day':House,'My diary':BookOpen,Calendar:CalendarDays,Expenses:Wallet,'Life events':NotebookPen,'My Belongings':Package,'My Journey':Mountain,'My profile':UserRound,Reports:ChartNoAxesColumn,Search}
@@ -80,7 +82,7 @@ function ProfileMenu({name,photo,email,settings,profile,logout}){
   useEffect(()=>{
     if(!open)return
     const outside=e=>{if(!wrap.current.contains(e.target))setOpen(false)}
-    const escape=e=>{if(e.key==='Escape'){setOpen(false);toggle.current.focus()}}
+    const escape=e=>{if(e.key==='Escape'&&!wrap.current.querySelector('dialog[open]')){setOpen(false);toggle.current.focus()}}
     document.addEventListener('pointerdown',outside)
     document.addEventListener('keydown',escape)
     return ()=>{
@@ -97,6 +99,7 @@ function ProfileMenu({name,photo,email,settings,profile,logout}){
       <button onClick={()=>{setOpen(false);profile()}}><UserRound size={16}/>View profile</button>
       <button onClick={()=>{setOpen(false);settings()}}><Settings size={16}/>Profile settings</button>
       <ThemeButton/>
+      <InstallButton/>
       <button onClick={logout}><LogOut size={16}/>Log out</button>
     </div>}
   </div>
@@ -358,6 +361,15 @@ function App({user,logout,saveProfile}){
         {journal.importWarning&&<p role="alert">{journal.importWarning} <button className="link" onClick={()=>location.reload()}>Retry import</button></p>}
         {page==='My Journey'?<Journey rows={rows} edit={edit} add={add} tab={journeyTab} setTab={setJourneyTab} today={today} update={update}/>:views[page]}
       </div>
+      <nav className="appTabs" aria-label="Main navigation" inert={drawer}>
+        {['My Day','My diary','Calendar','Expenses','Reports'].map(name=>{
+          const Icon=pages[name]
+          return <button key={name} aria-current={page===name?'page':undefined}
+            onClick={()=>go(name,name==='My Day'?today:day)}>
+            <Icon/>{name==='My diary'?'Diary':name}
+          </button>
+        })}
+      </nav>
     </main>
     {busy&&!modal&&<div className="planSaving" role="status">Saving…</div>}
     {modal&&<Modal title={modal.needsReview?'Review older note':modal.type in types?(modal.id!=null?'Edit ':'Add ')+typeLabel(modal.type).toLowerCase():modal.type} close={()=>{if(!locked.current)close()}}>
