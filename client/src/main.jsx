@@ -23,6 +23,8 @@ import './diary.css'
 const Reports=React.lazy(()=>import('./Reports'))
 import {key,local,shift,pretty,money,clock,total,highlights} from './data'
 import {Auth} from './Auth'
+import {ThemeButton} from './ThemeButton'
+import './theme.css'
 import {FileOwner} from './Journey'
 
 const pages = {'My Day':House,'My diary':BookOpen,Calendar:CalendarDays,Expenses:Wallet,'Life events':NotebookPen,'My Belongings':Package,'My Journey':Mountain,'My profile':UserRound,Reports:ChartNoAxesColumn,Search}
@@ -94,6 +96,7 @@ function ProfileMenu({name,photo,email,settings,profile,logout}){
       <strong>{name}</strong><small>{email}</small>
       <button onClick={()=>{setOpen(false);profile()}}><UserRound size={16}/>View profile</button>
       <button onClick={()=>{setOpen(false);settings()}}><Settings size={16}/>Profile settings</button>
+      <ThemeButton/>
       <button onClick={logout}><LogOut size={16}/>Log out</button>
     </div>}
   </div>

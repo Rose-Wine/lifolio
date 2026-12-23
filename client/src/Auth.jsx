@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Eye, EyeOff, Sprout } from 'lucide-react'
 import './auth.css'
+import { ThemeButton } from './ThemeButton'
 
 async function request(path, body, account) {
   const response = await fetch('/api/auth/' + path, {
@@ -54,7 +55,7 @@ function AccessForm({ enter, notice }) {
     }
   }
   return <form onSubmit={submit} className="accessForm">
-    <h1>{register ? 'Create an account' : 'Welcome back'}</h1>
+    <div className="accessHeading"><h1>{register ? 'Create an account' : 'Welcome back'}</h1><ThemeButton compact/></div>
     <p>{register ? 'Start your personal journal.' : 'Log in to open your journal.'}</p>
     <fieldset disabled={busy} key={String(register)}>
       {register && <label>Display name<input required name="name" autoComplete="nickname" maxLength={24} pattern=".*\S.*"/></label>}

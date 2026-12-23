@@ -7,7 +7,7 @@ import {reportRange,summarize} from './reportData'
 import {countLabel} from './progress.js'
 import './reports.css'
 
-const green='#575a32', gold='#b16b3e', light='#e9ddc6', red='#a14b30'
+const green='var(--chart-green)', gold='var(--chart-gold)', light='var(--chart-track)', red='var(--chart-red)'
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2})
 
 function DayDetails({active,payload}){
@@ -34,14 +34,14 @@ function SpendingTrend({daily,weekly,spent}){
               <stop offset="100%" stopColor={green} stopOpacity={0.025}/>
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="#d8cbb3" strokeDasharray="4 5"/>
+          <CartesianGrid vertical={false} stroke="var(--rule)" strokeDasharray="4 5"/>
           <XAxis dataKey="date" tickFormatter={tick} tickLine={false} axisLine={false}
-            tickMargin={9} minTickGap={10} interval="preserveStartEnd" tick={{fill:'#71634f',fontSize:12}}/>
+            tickMargin={9} minTickGap={10} interval="preserveStartEnd" tick={{fill:'var(--quiet)',fontSize:12}}/>
           <YAxis tickFormatter={value=>compact.format(value/100)} tickLine={false} axisLine={false}
-            width={52} tick={{fill:'#71634f',fontSize:12}}/>
+            width={52} tick={{fill:'var(--quiet)',fontSize:12}}/>
           <Tooltip content={<DayDetails/>} cursor={{stroke:gold,strokeDasharray:'4 3'}} isAnimationActive={false}/>
           <Area dataKey="amount" type="linear" stroke={green} strokeWidth={2.5} fill="url(#spendingWash)"
-            dot={{r:weekly?4:2.5,strokeWidth:1.5,fill:'#fffaed'}} activeDot={{r:5,fill:gold,stroke:'#fffaf0'}} isAnimationActive={false}/>
+            dot={{r:weekly?4:2.5,strokeWidth:1.5,fill:'var(--paper)'}} activeDot={{r:5,fill:gold,stroke:'var(--paper)'}} isAnimationActive={false}/>
         </AreaChart>
       </ResponsiveContainer>
     </div>:<p>No spending recorded this {weekly?'week':'month'}.</p>}
