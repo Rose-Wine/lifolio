@@ -9,7 +9,8 @@ import {Expenses} from './Expenses'
 import {TaskLinks,LinkSummary} from './TaskLinks.jsx'
 import {changeTask,clearLinks} from './taskLinks.js'
 import {isPlan} from './planner.js'
-import {openJournal,persist} from './journal.js'
+import {useOffline} from './useOffline'
+import {Cloud,CloudOff} from 'lucide-react'
 import {Belongings,ItemEditor} from './Belongings'
 import {updateRecord} from './inventory'
 import {createRoot} from 'react-dom/client'
@@ -75,7 +76,7 @@ function Modal({title,close,children}){
   </dialog>
 }
 
-function ProfileMenu({name,photo,email,settings,profile,logout}){
+function ProfileMenu({name,photo,email,settings,profile,logout,offline,enabled}){
   const [open,setOpen]=useState(false)
   const wrap=useRef(null)
   const toggle=useRef(null)
@@ -99,6 +100,7 @@ function ProfileMenu({name,photo,email,settings,profile,logout}){
       <button onClick={()=>{setOpen(false);profile()}}><UserRound size={16}/>View profile</button>
       <button onClick={()=>{setOpen(false);settings()}}><Settings size={16}/>Profile settings</button>
       <ThemeButton/>
+      <button onClick={()=>{setOpen(false);offline()}}><CloudOff size={16}/>Offline access{enabled?' · On':''}</button>
       <InstallButton/>
       <button onClick={logout}><LogOut size={16}/>Log out</button>
     </div>}
@@ -118,6 +120,7 @@ function App({user,logout,saveProfile}){
   const [busy,setBusy]=useState(false)
   const [problem,setProblem]=useState('')
   const locked=useRef(false)
+  const device=useOffline(user,today,setJournal,setReady,setProblem)
   const db={...journal,...user}
   const [route,setRoute]=useState(location.hash)
   const [modal,setModal]=useState(null)
@@ -140,21 +143,18 @@ function App({user,logout,saveProfile}){
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[])
-  useEffect(()=>{
-    let active=true
-    openJournal(user.id,today).then(next=>{
-      if(active){setJournal(next);setReady(true)}
-    }).catch(error=>{if(active)setProblem(error.message)})
-    return ()=>{active=false}
-  },[user.id])
   async function save(patch,files){
     if(locked.current)return false
     locked.current=true
     setBusy(true)
     setProblem('')
     try{
-      const next=await persist(user.id,journal,patch,files)
-      setJournal({...next,importWarning:journal.importWarning})
+      await device.save(journal,patch,files)
+      if(patch.reflections)setDrafts(prev=>{
+        const next={...prev}
+        delete next[modal.date]
+        return next
+      })
       close()
       return true
     }catch(error){setProblem(error.message);return false}
@@ -174,6 +174,20 @@ function App({user,logout,saveProfile}){
   const edit=r=>{setProblem('');setModal(isPlan(r)&&!r.id?{...r,draftId:crypto.randomUUID()}:r)}
   const add=(type,date=day)=>edit({type,date:type==='Life event'&&date>today?today:date})
   const close=()=>setModal(null)
+  async function deviceAction(action){
+    if(locked.current)return
+    locked.current=true
+    setBusy(true)
+    setProblem('')
+    try{await action();close()}
+    catch(error){setProblem(error.message)}
+    finally{locked.current=false;setBusy(false)}
+  }
+  const signOut=()=>deviceAction(async()=>{
+    if(!navigator.onLine)throw new Error('Reconnect before signing out.')
+    if(device.enabled)await device.disable()
+    await logout()
+  })
   function update(record,remove=false,files){
     if(isPlan(record)){
       const {draftId,...row}=record
@@ -349,7 +363,8 @@ function App({user,logout,saveProfile}){
         <button className="outline search" onClick={()=>go('Search')} aria-label="Search"><Search size={17}/><span>Search</span></button>
         {page==='My diary'&&dayLink}
         <button aria-label="Quick add" title="Quick add" className={page==='My diary'?'mobile quickAdd':'primary quickAdd'} onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>
-        <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')} logout={logout}/>
+        <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')}
+          logout={signOut} enabled={device.enabled} offline={()=>edit({type:'Offline access'})}/>
       </header>
       <div className="pageContent">
         {mottoButton}
@@ -358,6 +373,10 @@ function App({user,logout,saveProfile}){
           {page==='My diary'&&dayLink}
         </div>
         {!modal&&issue}
+        {device.status&&<div className="syncNotice" role="status">
+          <Cloud size={16}/>{device.status}
+          <button className="link" onClick={()=>edit({type:'Offline access'})}>{device.review?'Review':'Details'}</button>
+        </div>}
         {journal.importWarning&&<p role="alert">{journal.importWarning} <button className="link" onClick={()=>location.reload()}>Retry import</button></p>}
         {page==='My Journey'?<Journey rows={rows} edit={edit} add={add} tab={journeyTab} setTab={setJourneyTab} today={today} update={update}/>:views[page]}
       </div>
@@ -376,7 +395,8 @@ function App({user,logout,saveProfile}){
       {issue}
       {busy&&<small role="status">Saving…</small>}
       <div inert={busy}>
-      {modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
+      {modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
+      modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
       modal.type==='Memory'&&modal.id==null?<><p>{pretty(modal.date)}</p><MomentInput date={modal.date} update={update}/></>:
       modal.type==='Personal reflection'?<Reflection included={!!db.timelineReflections?.[modal.date]} value={db.reflections[modal.date]} text={drafts[modal.date]??db.reflections[modal.date]??''} setText={text=>setDrafts({...drafts,[modal.date]:text})} save={(text,include)=>save({reflections:{...db.reflections,[modal.date]:text},timelineReflections:{...db.timelineReflections,[modal.date]:include}})}/>:
       modal.type==='Monthly goal'?<GoalEditor item={modal} save={saveGoal}/>:
@@ -478,11 +498,38 @@ function DiarySheet({day,today,tasks,events,expenses,belongings,memories,keepsak
   </div>
 }
 
+function OfflinePanel({device,journal,run}){
+  const {review,enabled,pending}=device
+  if(review)return <>
+    <p role="alert">{device.reason.startsWith('This record changed')?'These entries changed on another device.':device.reason}</p>
+    <p>Choose which version to keep for these entries and their linked changes. Other edits stay queued.</p>
+    {[['This device',review.mine],['Online',review.cloud]].map(([name,rows])=><div key={name}>
+      <h3>{name}</h3>
+      <div className="syncPreview">{rows.length?rows.map(({type,id,version,...fields})=>
+        <p key={type+id}><strong>{type} · {fields.date||fields.month||id}</strong><br/>
+          {Object.entries(fields).filter(([,value])=>value!=null&&value!==''&&typeof value!=='object')
+            .map(([key,value])=>key+' · '+String(value)).join('\n')}</p>):'No entry'}</div>
+    </div>)}
+    <div className="line">{[true,false].map(mine=><button key={String(mine)} className="outline" onClick={()=>{
+      if(confirm(mine?'Replace the online version with your device’s edits?':'Discard these device edits and use the online version?'))
+        run(()=>device.resolve(mine))
+    }}>{mine?'Keep device edits':'Use online version'}</button>)}</div>
+  </>
+  return <>
+    <p>{enabled?'Offline access is on.':'Only enable this on a device you trust.'} Anyone who can open Lifolio on this device can read the local copy of your journal, including reflections and expenses.</p>
+    <p>Save tasks and reflections as usual. Lifolio syncs saved edits when you reconnect with the app open or next open it online. Attachments and profile changes need internet.</p>
+    <p>Signing out or turning this off removes the local copy. Clearing browser data before sync will lose pending edits.</p>
+    {pending>0?<><p>{pending} pending {pending===1?'save':'saves'}</p>
+      <button className="primary" disabled={!navigator.onLine} onClick={device.sync}>Sync now</button></>:
+      <button className="primary" onClick={()=>run(enabled?device.disable:()=>device.enable(journal))}>{enabled?'Turn off offline access':'Enable on this device'}</button>}
+  </>
+}
+
 function Reflection({value,save,text,setText,included}){
   const [include,setInclude]=useState(included)
   return <form onSubmit={e=>{e.preventDefault();save(text,include)}}>
     <p>How did I feel today? What did I learn about myself?</p>
-    <label>Personal reflection<textarea autoFocus aria-label="Personal reflection" rows={10} placeholder="I noticed that…" value={text} onChange={e=>setText(e.target.value)} /></label>
+    <label>Personal reflection<textarea autoFocus aria-label="Personal reflection" rows={10} maxLength={500000} placeholder="I noticed that…" value={text} onChange={e=>setText(e.target.value)} /></label>
     <label className="important"><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>Show on my profile timeline</label>
     <div className="line"><button type="submit" className="primary">Save reflection</button><small>{value===text&&included===include?'Saved':text||value||included!==include?'Unsaved changes':''}</small></div></form>
 }
