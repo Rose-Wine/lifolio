@@ -35,7 +35,7 @@ export async function authRouter({ secret, secure, users = User }) {
     }
     next()
   }, cookieParser())
-  router.use(['/auth','/tasks','/events'], express.json({ limit: '20kb' }))
+  router.use(['/auth/login','/auth/register','/auth/logout','/tasks','/events'], express.json({ limit: '20kb' }))
 
   function issue(res, user, id, status) {
     const token = jwt.sign({}, secret, { subject: user.id, jwtid: id,
@@ -89,7 +89,7 @@ export async function authRouter({ secret, secure, users = User }) {
     res.json({ user: publicProfile(user) })
   })
 
-  router.put('/auth/profile', async (req, res) => {
+  router.put('/auth/profile', express.json({ limit: '160kb' }), async (req, res) => {
     const parsed = profile.safeParse(req.body)
     if (!parsed.success) return res.status(400).json({ error: 'Check your profile fields and display name.' })
     if (req.get('X-Account') !== req.sessionFilter._id) return res.status(401).json(expired)
@@ -111,6 +111,9 @@ export async function authRouter({ secret, secure, users = User }) {
 
   router.use((error, req, res, next) => {
     if (error.code === 11000) return res.status(409).json({ error: 'Could not create this account. Try logging in or use another email.' })
+    if (error.status === 413 && req.path === '/auth/profile') {
+      return res.status(413).json({ error: 'Your profile is too large to save. Try a smaller photo.' })
+    }
     if ([400, 413, 415].includes(error.status)) return res.status(error.status).json({ error: 'Invalid request.' })
     res.status(503).json({ error: 'Account service unavailable. Please try again.' })
   })

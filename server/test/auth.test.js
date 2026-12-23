@@ -6,7 +6,22 @@ import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
 import { authRouter } from '../src/auth.js'
 import { readConfig } from '../src/config.js'
-import { User, publicProfile, signup } from '../src/user.js'
+import { User, publicProfile, signup, profile } from '../src/user.js'
+
+test('profile photos are optional, bounded JPEG thumbnails and can be cleared', () => {
+  const fields = { name: 'Test', motto: '', bio: '', location: '', interests: '', occupation: '' }
+  const prefix = 'data:image/jpeg;base64,'
+  const bytes = Buffer.from('ffd8ffe000104a46494600010100000100010000ffd9','hex')
+  const photo = prefix + bytes.toString('base64')
+  assert.deepEqual(profile.parse(fields), fields)
+  const account = new User(profile.parse({ ...fields, photo }))
+  assert.equal(publicProfile(account).photo, photo)
+  account.set(profile.parse({ ...fields, photo: '' }))
+  assert.equal(publicProfile(account).photo, '')
+  for (const invalid of ['https://example.org/photo', 'data:image/svg+xml;base64,AAAA', prefix+'AAAA', photo+'!', prefix+'A'.repeat(140000)]) {
+    assert.equal(profile.safeParse({ ...fields, photo: invalid }).success, false)
+  }
+})
 
 test('registration normalizes emails, rejects weak input and disallows extra fields', () => {
   const fields = { email: ' A@Example.org ', password: randomUUID(), name: ' Test ' }
@@ -73,6 +88,16 @@ test('Atlas account lifecycle through the client proxy', { skip: process.env.TES
   await call('profile', 401, profile, first.cookie, 'another-user')
   await call('profile', 400, { ...profile, email }, first.cookie, id)
   await call('profile', 200, profile, first.cookie, id)
+  // Exercise the same profile endpoint with a payload larger than the old 20 KB limit.
+  const photo = 'data:image/jpeg;base64,' + Buffer.concat([
+    Buffer.from('ffd8ffe000104a46494600010100000100010000','hex'),
+    Buffer.alloc(32000), Buffer.from('ffd9','hex')
+  ]).toString('base64')
+  await call('profile', 413, { ...profile, photo: 'A'.repeat(170000) }, first.cookie, id)
+  await call('profile', 200, { ...profile, photo }, first.cookie, id)
+  assert.equal((await call('me', 200, undefined, first.cookie)).user.photo, photo)
+  await call('profile', 200, { ...profile, photo: '' }, first.cookie, id)
+  assert.equal((await call('me', 200, undefined, first.cookie)).user.photo, '')
   await call('logout', 204, {}, first.cookie)
   await call('me', 401, undefined, first.cookie)
   const second = await call('login', 200, { email, password })

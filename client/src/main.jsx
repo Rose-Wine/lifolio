@@ -4,7 +4,7 @@ import {Journey,JourneyEditor} from './Journey'
 import {Counter,useProgress} from './Progress.jsx'
 import {Package} from 'lucide-react'
 import {UserRound} from 'lucide-react'
-import {Profile} from './Profile'
+import {Profile,Avatar,PhotoPicker} from './Profile'
 import {Expenses} from './Expenses'
 import {TaskLinks,LinkSummary} from './TaskLinks.jsx'
 import {changeTask,clearLinks} from './taskLinks.js'
@@ -19,6 +19,7 @@ import '@fontsource/lora/500.css'
 import './style.css'
 import './navigation.css'
 import './journal.css'
+import './diary.css'
 const Reports=React.lazy(()=>import('./Reports'))
 import {key,local,shift,pretty,money,clock,total,highlights} from './data'
 import {Auth} from './Auth'
@@ -70,7 +71,7 @@ function Modal({title,close,children}){
   </dialog>
 }
 
-function ProfileMenu({name,email,settings,profile,logout}){
+function ProfileMenu({name,photo,email,settings,profile,logout}){
   const [open,setOpen]=useState(false)
   const wrap=useRef(null)
   const toggle=useRef(null)
@@ -87,7 +88,7 @@ function ProfileMenu({name,email,settings,profile,logout}){
   },[open])
   return <div ref={wrap} className="profileMenu" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
     <button ref={toggle} aria-label="Profile menu" aria-expanded={open} onClick={()=>setOpen(!open)}>
-      <span className="avatar">{Array.from(name)[0]?.toUpperCase()}</span><ChevronDown size={16}/>
+      <Avatar name={name} photo={photo}/><ChevronDown size={16}/>
     </button>
     {open&&<div className="profileDrop">
       <strong>{name}</strong><small>{email}</small>
@@ -287,7 +288,7 @@ function App({user,logout,saveProfile}){
       </div>
     })}
   </div><p className="legend"><Plus size={16}/> Add event · Select a date to open its diary. <i/> Activity <BookOpen size={16}/> Reflection</p></section>
-  const diary=<>{nav()}<Journal turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/></>
+  const diary=<Journal todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
   const reports=<React.Suspense fallback={<p>Loading reports…</p>}>
     <Reports db={db} day={day} today={today} go={date=>go('Reports',date)} calendar={date=>go('Calendar',date)} edit={edit}/>
   </React.Suspense>
@@ -316,6 +317,10 @@ function App({user,logout,saveProfile}){
   const settings=()=>edit({type:'Profile settings'})
   views['My profile']=<Profile db={db} today={today} settings={settings} edit={edit} go={go}/>
   const motto=db.motto??'One day at a time.'
+  const mottoButton=motto&&<button className="motto" title="Edit motto" onClick={settings}>“{motto}”</button>
+  const logo=<button className="logo" onClick={()=>go('My Day')}><span><Sprout/><BookOpen/></span>Lifolio</button>
+  const dayLink=<button className="outline dayLink" onClick={()=>go('My Day',day)}>My Day<ArrowRight size={16}/></button>
+  const PageIcon=pages[page]
   const issue=problem&&<p role="alert">{problem} <button className="link" onClick={()=>location.reload()}>Reload</button></p>
   if(!ready)return <div className="welcome"><section>{issue||<p role="status">Opening your planner…</p>}
     {problem&&<button onClick={logout}>Log out</button>}</section></div>
@@ -323,7 +328,7 @@ function App({user,logout,saveProfile}){
     {drawer&&<button className="shade" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
     <aside inert={busy} className={(drawer?'open ':'')+(db.collapsed?'compact':'')}>
       <button className="dismissNav" aria-label="Close menu" onClick={()=>setDrawer(false)}><X/></button>
-      <button className="logo" onClick={()=>go('My Day')}><span><Sprout/><BookOpen/></span>Lifolio</button>
+      {logo}
       {Object.entries(pages).map(([name,Icon],i)=><React.Fragment key={name}>
         {[0,4].includes(i)&&<label>{i===0?'Daily life':'Explore'}</label>}
         <button title={name} className={page===name?'active':''} onClick={()=>go(name,['My Day','My diary'].includes(page)?day:today)}><Icon/>{name}</button>
@@ -331,14 +336,21 @@ function App({user,logout,saveProfile}){
     </aside>
     <main inert={busy}>
       <header><button className="mobile" aria-label="Menu" onClick={()=>setDrawer(true)}><Menu/></button>
+        {logo}
         <button className="collapseNav" aria-expanded={!db.collapsed} title={db.collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>save({collapsed:!db.collapsed})}>{db.collapsed?<PanelLeftOpen/>:<PanelLeftClose/>}</button>
         <h2>{page}</h2>
-        {motto&&<button className="motto" title="Edit motto" onClick={settings}>“{motto}”</button>}
+        {mottoButton}
         <button className="outline search" onClick={()=>go('Search')} aria-label="Search"><Search size={17}/><span>Search</span></button>
-        {page==='My diary'?<button className="outline" onClick={()=>go('My Day',day)}>My Day<ArrowRight size={16}/></button>:<button aria-label="Quick add" title="Quick add" className="primary quickAdd" onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>}
-        <ProfileMenu name={db.name} email={user.email} settings={settings} profile={()=>go('My profile')} logout={logout}/>
+        {page==='My diary'&&dayLink}
+        <button aria-label="Quick add" title="Quick add" className={page==='My diary'?'mobile quickAdd':'primary quickAdd'} onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>
+        <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')} logout={logout}/>
       </header>
       <div className="pageContent">
+        {mottoButton}
+        <div className="mobile pageHeading">
+          <h2><PageIcon/>{page}</h2>
+          {page==='My diary'&&dayLink}
+        </div>
         {!modal&&issue}
         {journal.importWarning&&<p role="alert">{journal.importWarning} <button className="link" onClick={()=>location.reload()}>Retry import</button></p>}
         {page==='My Journey'?<Journey rows={rows} edit={edit} add={add} tab={journeyTab} setTab={setJourneyTab} today={today} update={update}/>:views[page]}
@@ -384,41 +396,46 @@ function Journal(props){
   const [old,setOld]=useState(null)
   React.useLayoutEffect(()=>{
     const last=previous.current
-    previous.current=props
-    if(last.day===props.day || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    if(last.day===props.day||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
     setOld(last)
-    const timer=setTimeout(()=>setOld(null),720)
+    const timer=setTimeout(()=>setOld(null),580)
     return ()=>clearTimeout(timer)
   },[props.day])
+  React.useLayoutEffect(()=>{previous.current=props})
   const forward=old?.day<props.day
-  const current=journalPages(props)
-  const prior=old&&journalPages(old)
-  return <article className="book" aria-label="Diary entry">
-    {current[0]}{current[1]}
-    {old&&<div key={props.day} aria-hidden="true" className={'turnLayer '+(forward?'forward':'backward')}>
-      <div className="stationary">{prior[forward?0:1]}</div>
-      <div className="sheet">
-        <div className="face front">{prior[forward?1:0]}</div>
-        <div className="face phoneSheet">{prior[0]}{prior[1]}</div>
-        <div className="face back">{current[forward?0:1]}</div>
-      </div>
+  return <article className="notebook" aria-label="Diary entry">
+    <div className="binderRings" aria-hidden="true">
+      {[0,1].map(group=><div key={group}>{Array.from({length:5},(_,i)=><i key={i}/>)}</div>)}
+    </div>
+    <DiarySheet {...props}/>
+    {old&&<div key={props.day} inert aria-hidden="true" className={'pageTurn '+(forward?'forward':'backward')}>
+      <DiarySheet {...old}/>
     </div>}
-    <button className="corner prev" title="Previous day" onClick={()=>props.turn(-1)}><ChevronLeft/></button>
-    <button className="corner next" title="Next day" onClick={()=>props.turn(1)}><ChevronRight/></button>
+    <button className="corner prev" aria-label="Previous day" onClick={()=>props.turn(-1)}><ChevronLeft/></button>
+    <button className="corner next" aria-label="Next day" onClick={()=>props.turn(1)}><ChevronRight/></button>
   </article>
 }
 
-function journalPages({day,today,tasks,events,expenses,belongings,memories,keepsakes,reflection,openReflection}){
+function DiarySheet({day,today,tasks,events,expenses,belongings,memories,keepsakes,reflection,openReflection,turn,todayPage}){
   const join=items=>new Intl.ListFormat('en').format(items)
   const taskText=(status,intro)=>{
     const names=tasks.filter(r=>r.status===status).map(r=>'“'+r.title+'”')
     return names.length?intro+join(names)+'. ':''
   }
-  return [
-    <div className="leaf leftPage">
-      <div className="running">{pretty(day,{weekday:'long'})}</div>
-      <h1>{pretty(day,{month:'long',day:'numeric',year:'numeric'})}</h1>
-      <div className="flourish"><Leaf/></div>
+  return <div className="diarySheet">
+    <div className="diaryDate">
+      <div aria-live="polite">
+        <div className="diaryWeekday">{pretty(day,{weekday:'long'})}</div>
+        <h1>{pretty(day,{month:'long',day:'numeric',year:'numeric'})}</h1>
+      </div>
+      <div className="diaryControls">
+        <button aria-label="Previous" onClick={()=>turn(-1)}><ChevronLeft/></button>
+        <button className="todayPage" onClick={todayPage} disabled={day===today}>Today</button>
+        <button aria-label="Next" onClick={()=>turn(1)}><ChevronRight/></button>
+      </div>
+    </div>
+    <div className="diaryLines">
+      <h2><BookOpen/>My day</h2>
       {!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
       {!!tasks.length&&<p>{taskText('Completed','I finished ')}{taskText('Postponed','I saved these for another day — ')}{taskText('Pending',day>today?'I’m planning on ':day===today?'Still on my list — ':'Left on my list — ')}</p>}
       {!!events.length&&<p>{events.map(r=>{
@@ -433,16 +450,17 @@ function journalPages({day,today,tasks,events,expenses,belongings,memories,keeps
       {keepsakes.map(r=><p key={r.id}>{r.type==='Achievement'?'A moment I want to remember — ':r.completed?'I reached a milestone — ':'My target for this day — '}<em>{r.title}</em>. {r.notes}</p>)}
       {!!memories.length&&<h3>Little Moments</h3>}
       {memories.map(r=><p key={r.id}>{r.title}{r.notes&&<><br/>{r.notes}</>}</p>)}
-      <footer>— &nbsp; {Number(day.slice(-2))*2-1} &nbsp; —</footer>
-    </div>,
-    <div className="leaf rightPage">
-      <div className="running"><Feather/> Personal reflection</div>
-      <button className="link reflectionAction" onClick={openReflection}><PenLine size={16}/>{reflection?.trim()?'Edit':'Write'} reflection</button>
-      {reflection?.trim()?<p className="ruled">{reflection}</p>:
-        <button className="ruled prompt" onClick={openReflection}>How did I feel today? What helped me understand why?</button>}
-      <footer>— &nbsp; {Number(day.slice(-2))*2} &nbsp; —</footer>
+      <div className="reflectionHeading">
+        <h2><Feather/>Personal reflection</h2>
+        <button aria-label={reflection?.trim()?'Edit reflection':'Write reflection'} onClick={openReflection}>
+          <PenLine size={16}/>{reflection?.trim()?'Edit':'Write'}
+        </button>
+      </div>
+      {reflection?.trim()?<p className="diaryWriting">{reflection}</p>:
+        <button className="diaryPrompt" onClick={openReflection}>How did I feel today? What helped me understand why?</button>}
     </div>
-  ]
+    <footer><Leaf size={16}/></footer>
+  </div>
 }
 
 function Reflection({value,save,text,setText,included}){
@@ -455,6 +473,8 @@ function Reflection({value,save,text,setText,included}){
 }
 
 function Editor({item,db,month,save,saveProfile,update,close}){
+  const [photo,setPhoto]=useState(db.photo??'')
+  const [processing,setProcessing]=useState(false)
   const [error,setError]=useState('')
   const [saving,setSaving]=useState(false)
   const {type}=item
@@ -464,10 +484,11 @@ function Editor({item,db,month,save,saveProfile,update,close}){
   const linkedItem=expense&&item.belongingId!=null&&db.rows.find(r=>r.id===item.belongingId)
   async function submit(e){
     e.preventDefault()
-    if(saving)return
+    if(saving||processing)return
     const fields=Object.fromEntries(new FormData(e.target))
     if(type==='Event')fields.important=fields.important==='on'
     if(profile){
+      if(photo!==(db.photo??''))fields.photo=photo
       setError('')
       setSaving(true)
       try {await saveProfile(fields)}
@@ -479,7 +500,8 @@ function Editor({item,db,month,save,saveProfile,update,close}){
   }
   const options=type==='Task'?['Pending','Completed','Postponed']:['Scheduled','Attended','Missed','Cancelled']
   return <form onSubmit={submit}>
-    {profile?<><label>Display name<input name="name" required pattern=".*\S.*" maxLength={24} defaultValue={db.name}/></label>
+    {profile?<><PhotoPicker name={db.name} photo={photo} setPhoto={setPhoto} disabled={processing||saving} setProcessing={setProcessing}/>
+      <label>Display name<input name="name" required pattern=".*\S.*" maxLength={24} defaultValue={db.name}/></label>
       <label>Personal motto<input name="motto" maxLength={90} defaultValue={db.motto??'One day at a time.'} placeholder="Leave blank to hide your motto"/></label>
       <label>Short biography<textarea name="bio" rows={3} defaultValue={db.bio} maxLength={2000}/></label>
       <label>Occupation<input name="occupation" defaultValue={db.occupation} maxLength={100}/></label>
@@ -504,7 +526,7 @@ function Editor({item,db,month,save,saveProfile,update,close}){
       {type==='Task'&&<TaskLinks db={db} item={item} date={date}/>}
       {!target&&(destination!=='Memory'||item.notes)&&<label>Notes<textarea name="notes" rows="3" maxLength={isPlan(item)?3000:undefined} defaultValue={item.notes}/></label>}
     </>}
-    <div className="line"><button className="primary" disabled={saving}>{saving?'Saving…':'Save'}{destination in types?' '+typeLabel(destination).toLowerCase():''}</button>
+    <div className="line"><button className="primary" disabled={saving||processing}>{processing?'Preparing photo…':saving?'Saving…':'Save'}{destination in types?' '+typeLabel(destination).toLowerCase():''}</button>
       {item.id!=null&&<button type="button" className="danger" onClick={()=>{if(confirm(linkedItem?'Delete this expense? The item will stay in My Belongings.':item.goalIdCredit||item.milestoneIdCredit?'Delete this task and undo its linked progress?':'Delete this record?')){if(isPlan(item))return update(item,true);save({rows:db.rows.filter(r=>r.id!==item.id)})}}}><Trash2 size={16}/>Delete</button>}
     </div>
   </form>

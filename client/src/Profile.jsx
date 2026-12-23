@@ -4,6 +4,64 @@ import {timeline} from './timeline'
 import {pretty} from './data'
 import './profile.css'
 
+export function Avatar({name,photo}){
+  return photo?<img className="avatar" src={photo} alt=""/>:
+    <span className="avatar">{Array.from(name)[0]?.toUpperCase()}</span>
+}
+
+async function thumbnail(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPG, PNG or WebP picture.')
+  if(file.size>10*1024*1024)throw new Error('Choose a picture of 10 MB or less.')
+  const image=new Image()
+  const url=URL.createObjectURL(file)
+  try{
+    image.src=url
+    await image.decode()
+    const side=Math.min(image.naturalWidth,image.naturalHeight)
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=Math.min(320,side)
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#fffaf0'
+    ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,canvas.width,canvas.height)
+    const jpeg=canvas.toDataURL('image/jpeg',0.85)
+    if(!jpeg.startsWith('data:image/jpeg;base64,')||jpeg.length>140000)throw new Error()
+    return jpeg
+  }catch{
+    throw new Error('Could not prepare this picture. Try another image.')
+  }finally{URL.revokeObjectURL(url)}
+}
+
+export function PhotoPicker({name,photo,setPhoto,disabled,setProcessing}){
+  const picker=React.useRef(null)
+  const [error,setError]=useState('')
+  async function choose(event){
+    const file=event.target.files[0]
+    if(!file)return
+    event.target.value=''
+    setError('')
+    setProcessing(true)
+    try{setPhoto(await thumbnail(file))}
+    catch(err){setError(err.message)}
+    finally{setProcessing(false)}
+  }
+  return <>
+    <div className="photoPicker">
+      <Avatar name={name} photo={photo}/>
+      <div>
+        <strong>Profile picture</strong>
+        <input ref={picker} hidden type="file" aria-label="Profile picture" accept="image/jpeg,image/png,image/webp" onChange={choose}/>
+        <div className="photoActions">
+          <button type="button" disabled={disabled} className="link" onClick={()=>picker.current.click()}>{photo?'Change photo':'Upload photo'}</button>
+          {photo&&<button type="button" disabled={disabled} className="link" onClick={()=>{setError('');setPhoto('')}}>Remove</button>}
+        </div>
+        <small>JPG, PNG or WebP · Up to 10 MB</small>
+      </div>
+    </div>
+    {error&&<p role="alert">{error}</p>}
+  </>
+}
+
 export function Profile({db,today,settings,edit,go}){
   const [query,setQuery]=useState('')
   const [year,setYear]=useState('')
@@ -22,7 +80,8 @@ export function Profile({db,today,settings,edit,go}){
       {db.bio?<p>{db.bio}</p>:<button className="link" onClick={settings}>Add a short biography</button>}
     </div>
     <div className="factBox">
-      <div className="portrait"><BookOpen/><span>{Array.from(db.name)[0].toUpperCase()}</span></div>
+      {db.photo?<img className="portrait" src={db.photo} alt={db.name}/>:
+        <div className="portrait"><BookOpen/><span>{Array.from(db.name)[0].toUpperCase()}</span></div>}
       <h2>{db.name}</h2>
       {db.motto!==''&&<p>“{db.motto??'One day at a time.'}”</p>}
       <dl>{facts.map(([key,value])=>value&&<div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}

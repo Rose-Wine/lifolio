@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 20">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#655342"/>
+      <stop offset=".15" stop-color="#f9f3df"/>
+      <stop offset=".33" stop-color="#ded8c6"/>
+      <stop offset=".6" stop-color="#a3967d"/>
+      <stop offset=".84" stop-color="#655e52"/>
+      <stop offset="1" stop-color="#c6baa5"/>
+    </linearGradient>
+    <linearGradient id="shine">
+      <stop stop-color="#33281f" stop-opacity=".6"/>
+      <stop offset=".26" stop-color="white" stop-opacity=".15"/>
+      <stop offset=".53" stop-color="#fff9eb" stop-opacity=".7"/>
+      <stop offset=".86" stop-color="#44382e" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#382f28" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="3" width="15" height="14" rx="3" fill="#463a2e" stroke="#cabea7" stroke-width="1.5"/>
+  <path d="M6 15Q1 5 39 13" fill="none" stroke="#422915" opacity=".24" stroke-width="9" stroke-linecap="round"/>
+  <path id="loop" d="M2 12C2 1 16 1 38 5Q43 6 41 14Q17 9 8 14L9 17Q2 18 2 12Z" fill="url(#metal)" stroke="#5e5140" stroke-width=".6"/>
+  <path d="M3 12C3 2 16 2 38 5Q42 6 40 13Q16 8 7 14Z" fill="url(#shine)"/>
+  <path d="M6 8Q12 3 35 6" fill="none" stroke="#fff" opacity=".9"/>
+</svg>
