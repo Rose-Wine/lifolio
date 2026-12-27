@@ -29,6 +29,8 @@ function validCount(row) {
 
 // Collection names are server-owned. The keys match existing journal record types.
 export const records = new Map([
+  ['Steps',['dailySteps',z.strictObject({id:date,date,steps:z.literal('*')}).refine(r=>r.id===r.date)]],
+  ['Sleep',['dailySleep',z.strictObject({id:date,date,bedtime:z.literal('*'),wake:z.literal('*')}).refine(r=>r.id===r.date)]],
   ['Task', ['tasks',taskFields]],
   ['Event', ['events',eventFields]],
   ['Expense', ['expenses',z.strictObject({

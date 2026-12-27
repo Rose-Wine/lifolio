@@ -47,6 +47,18 @@ test('profile notes and every journal type round trip through server validation 
   }
 })
 
+test('sleep and step measurements remain encrypted through validation',async()=>{
+  activateKey(id,key)
+  for(const [type,fields] of [['Steps',{steps:54321}],['Sleep',{bedtime:'23:01',wake:'06:05'}]]){
+    const value={id:date,date,...fields}
+    const stored=await protect(id,type,value)
+    for(const field in fields)assert.equal(stored[field],'*')
+    const [parsed]=parseChanges([{type,id:date,version:0,value:stored}])
+    assert.deepEqual(await reveal(id,{type,...parsed.value}),{type,...value})
+    assert.equal(parseChanges([{type,id:date,version:0,value:{...stored,...fields}}]),null)
+  }
+})
+
 test('legacy reflection migrates once, edits are encrypted before upload, locked writes fail closed',async t=>{
   activateKey(id,key)
   let rows=[{id:date,type:'Reflection',text:secret,showOnTimeline:false,version:1}]

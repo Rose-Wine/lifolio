@@ -1,5 +1,7 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {PanelLeftClose,PanelLeftOpen,Target,Mountain,Award,Flag,LogOut,ChevronDown} from 'lucide-react'
+import {Activity,ActivityEditor} from './Activity.jsx'
+import {activityRows,activitySummary} from './activity.js'
 import {Journey,JourneyEditor} from './Journey'
 import {Counter,useProgress} from './Progress.jsx'
 import {Package} from 'lucide-react'
@@ -225,6 +227,7 @@ function App({user,logout,saveProfile,lockJournal}){
     <div className="progress"><progress value={done} max={tasks.length||1}/><small>{done} of {tasks.length} done</small></div>
     {show(tasks)}{newBtn('Task')}</>)
   const hour=new Date().getHours()
+  const sleep=list('Sleep')[0],steps=list('Steps')[0]
   const myDay=<>
     {nav()}
     {important.length>0&&<section className="highlights">
@@ -242,6 +245,7 @@ function App({user,logout,saveProfile,lockJournal}){
       </div>
     </div>
     <div className="grid">
+      {day<=today&&<Activity day={day} steps={steps} sleep={sleep} edit={edit}/>}
       {taskCard}
       {card(CalendarDays,heading('events'),jump('Calendar','Calendar'),<>{show(events)}{newBtn('Event')}</>)}
       {card(Wallet,heading('spending'),<button className="link" onClick={()=>go('Expenses',day,true)}>View entries<ArrowRight size={15}/></button>,<>
@@ -309,7 +313,7 @@ function App({user,logout,saveProfile,lockJournal}){
       </div>
     })}
   </div><p className="legend"><Plus size={16}/> Add event · Select a date to open its diary. <i/> Activity <BookOpen size={16}/> Reflection</p></section>
-  const diary=<Journal dateNav={nav()} todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
+  const diary=<Journal activity={activitySummary(sleep,steps?.steps)} dateNav={nav()} todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
   const reports=<React.Suspense fallback={<p>Loading reports…</p>}>
     <Reports db={db} day={day} today={today} go={date=>go('Reports',date)} calendar={date=>go('Calendar',date)} edit={edit}/>
   </React.Suspense>
@@ -397,6 +401,8 @@ function App({user,logout,saveProfile,lockJournal}){
       {busy&&<small role="status">Saving…</small>}
       <div inert={busy}>
       {modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
+      ['Sleep','Steps'].includes(modal.type)?<ActivityEditor item={modal} today={today}
+        commit={fields=>save({rows:activityRows(rows,modal.type,modal.date,fields)})}/>:
       modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
       modal.type==='Memory'&&modal.id==null?<><p>{pretty(modal.date)}</p><MomentInput date={modal.date} update={update}/></>:
       modal.type==='Personal reflection'?<Reflection included={!!db.timelineReflections?.[modal.date]} value={db.reflections[modal.date]} text={drafts[modal.date]??db.reflections[modal.date]??''} setText={text=>setDrafts({...drafts,[modal.date]:text})} save={(text,include)=>save({reflections:{...db.reflections,[modal.date]:text},timelineReflections:{...db.timelineReflections,[modal.date]:include}})}/>:
@@ -460,14 +466,15 @@ function Journal(props){
   </article>
 }
 
-function DiarySummary({day,today,tasks,events,expenses,belongings,memories,keepsakes}){
+function DiarySummary({day,today,activity,tasks,events,expenses,belongings,memories,keepsakes}){
   const join=items=>new Intl.ListFormat('en').format(items)
   const taskText=(status,intro)=>{
     const names=tasks.filter(r=>r.status===status).map(r=>'“'+r.title+'”')
     return names.length?intro+join(names)+'. ':''
   }
   return <>
-    {!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
+    {activity&&<p>{activity}</p>}
+    {!activity&&!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
     {!!tasks.length&&<p>{taskText('Completed','I finished ')}{taskText('Postponed','I saved these for another day — ')}{taskText('Pending',day>today?'I’m planning on ':day===today?'Still on my list — ':'Left on my list — ')}</p>}
     {!!events.length&&<p>{events.map(r=>{
       const time=r.time?' at '+clock(r.time):''
