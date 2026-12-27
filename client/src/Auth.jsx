@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Eye, EyeOff, Sprout } from 'lucide-react'
 import './auth.css'
 import { ThemeButton } from './ThemeButton'
 import { InstallButton } from './Install'
+import {lockOffline,offlineUser,trustedAccount} from './offline'
 
 async function request(path, body, account) {
   const response = await fetch('/api/auth/' + path, {
@@ -92,12 +93,20 @@ export function Auth({ journal: Journal }) {
     const check = async () => {
       const current = ++version.current
       try {
+        if(!navigator.onLine)throw new Error('Reconnect to sign in, or enable offline access on this device while online.')
         const account = await request('me')
-        if (current === version.current) setUser(account)
+        if (current === version.current) {
+          if(trustedAccount()!==account.id)lockOffline()
+          setUser(account)
+        }
       } catch (error) {
         if (current !== version.current) return
-        if (error.status === 401) setUser(null)
-        else setUser(previous => previous === undefined ? null : previous)
+        if (error.status === 401) {lockOffline();setUser(null)}
+        else {
+          const cached=await offlineUser().catch(()=>null)
+          if(current!==version.current)return
+          setUser(previous => previous === undefined ? cached : previous)
+        }
         setNotice(error.status === 401 ? '' : error.message)
       }
     }
@@ -105,15 +114,20 @@ export function Auth({ journal: Journal }) {
     check()
     const timer = setInterval(check, 5 * 60 * 1000)
     window.addEventListener('focus', check)
+    window.addEventListener('online', check)
+    window.addEventListener('lifolio:expired',check)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', check)
+      window.removeEventListener('online', check)
+      window.removeEventListener('lifolio:expired',check)
       channel.current?.close()
     }
   }, [])
 
   function switchAccount(account) {
     version.current++
+    lockOffline()
     location.hash = 'my-day'
     setNotice('')
     setUser(account)

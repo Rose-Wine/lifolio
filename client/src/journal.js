@@ -1,6 +1,6 @@
 import {isPlan,mergePlanner} from './planner.js'
 
-const identity=row=>row.type+':'+row.id
+export const identity=row=>row.type+':'+row.id
 const index=rows=>new Map(rows.map(row=>[identity(row),row]))
 const headers=account=>({'X-Lifolio':'1','X-Account':account})
 
@@ -14,11 +14,13 @@ async function api(account,path='',body){
   if(response?.status===204)return
   if(response?.ok&&path)return response.blob()
   const result=response&&await response.json().catch(()=>null)
-  if(!response?.ok||!result)throw new Error(result?.error||'Could not reach your journal. Reload to check your changes.')
+  if(!response?.ok||!result)throw Object.assign(new Error(result?.error||'Could not reach your journal. Reload to check your changes.'),{status:response?.status||0})
   return result
 }
 
 export const readAttachment=(account,id)=>api(account,'/files/'+id)
+export const sendChanges=(account,changes)=>api(account,'',changes)
+export const fetchRows=account=>api(account)
 
 function legacyFile(account,id){
   return new Promise((resolve,reject)=>{
@@ -52,7 +54,7 @@ export function hydrate(records){
   return state
 }
 
-function flatten(state){
+export function flatten(state){
   const rows=[...state.rows,...(state.goals||[])]
   for(const [id,amount] of Object.entries(state.targets||{}))rows.push({type:'Budget',id,amount})
   for(const [id,text] of Object.entries(state.reflections||{}))

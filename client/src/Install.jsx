@@ -49,7 +49,7 @@ export function InstallButton(){
         <p>In Safari, tap <strong>Share</strong> → <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p>
         <h3>Android</h3>
         <p>In Chrome, tap <strong>⋮</strong> → <strong>Add to Home screen</strong> → <strong>Install</strong>.</p>
-        <small>You'll need an internet connection to open and save entries.</small>
+        <small>After signing in, choose Offline access in the profile menu to use your journal without internet.</small>
       </div>
     </dialog>
   </>
