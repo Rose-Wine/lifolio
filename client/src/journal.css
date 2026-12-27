@@ -87,6 +87,8 @@ header .logo,.pageContent>.motto{display:none}
   border-radius:12px;padding-block:clamp(25px,3vw,54px)
 }
 .hero h1{color:#3e3b20;font-size:clamp(25px,2.25vw,36px);max-width:51%;margin-top:0}
+.hero .greetingIcon{width:1em;height:1em;vertical-align:-.12em;margin-right:.32em;color:#aa641d;fill:#f6c65f;stroke-width:1.8}
+[data-theme="dark"] .hero .greetingIcon{color:#ffd589;fill:#a76823}
 .hero p{color:#564026;max-width:44%;font:italic 16px/1.5 Georgia,serif}
 .heroActions{max-width:48%}
 section,dialog{

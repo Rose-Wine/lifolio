@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {PanelLeftClose,PanelLeftOpen,Target,Mountain,Award,Flag,LogOut,ChevronDown} from 'lucide-react'
+import {PanelLeftClose,PanelLeftOpen,Target,Mountain,Award,Flag,LogOut,ChevronDown,Sun,MoonStar} from 'lucide-react'
 import {Activity,ActivityEditor} from './Activity.jsx'
 import {activityRows,activitySummary} from './activity.js'
 import {Journey,JourneyEditor} from './Journey'
@@ -229,6 +229,7 @@ function App({user,logout,saveProfile,lockJournal}){
     <div className="progress"><progress value={done} max={tasks.length||1}/><small>{done} of {tasks.length} done</small></div>
     {show(tasks)}{newBtn('Task')}</>)
   const hour=new Date().getHours()
+  const GreetingIcon=hour<6||hour>=17?MoonStar:Sun
   const sleep=list('Sleep')[0],steps=list('Steps')[0]
   const myDay=<>
     {nav()}
@@ -239,7 +240,7 @@ function App({user,logout,saveProfile,lockJournal}){
       </button>)}</div>
     </section>}
     <div className="hero">
-      <h1>{isToday?'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')+', '+db.name+'.':day>today?'Plan your day':'A look back'}</h1>
+      <h1>{isToday&&<GreetingIcon className="greetingIcon" aria-hidden="true"/>}{isToday?'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')+', '+db.name+'.':day>today?'Plan your day':'A look back'}</h1>
       <p>{day>today?'What would you like to make time for?':'What would you like to remember about '+(isToday?'today':'this day')+'?'}</p>
       <div className="heroActions">
         <button className="primary" onClick={()=>go('My diary',day)}><BookOpen size={17}/>Open diary</button>
