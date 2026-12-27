@@ -3,7 +3,8 @@ import {Download, X} from 'lucide-react'
 
 // The browser can offer installation before the profile menu is opened.
 let offer
-let installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+let installed = !!window.LifolioSteps || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+document.documentElement.classList.toggle('installedApp',!!installed)
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault()
   offer = event
@@ -13,7 +14,7 @@ window.addEventListener('appinstalled', () => {
   offer = null
 })
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !window.LifolioSteps && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Offline launch screen unavailable.'))
 }
 

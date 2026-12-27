@@ -12,6 +12,7 @@ import {TaskLinks,LinkSummary} from './TaskLinks.jsx'
 import {changeTask,clearLinks} from './taskLinks.js'
 import {isPlan} from './planner.js'
 import {useOffline} from './useOffline'
+import {usePhoneSteps} from './usePhoneSteps'
 import {Cloud,CloudOff} from 'lucide-react'
 import {Belongings,ItemEditor} from './Belongings'
 import {updateRecord} from './inventory'
@@ -164,6 +165,7 @@ function App({user,logout,saveProfile,lockJournal}){
     finally{locked.current=false;setBusy(false)}
   }
   const rows=db.rows
+  const phone=usePhoneSteps(user.id,today,ready,!!modal||busy||!!device.review||!!problem,rows,next=>save({rows:next}))
   const dated=rows.filter(r=>r.date===day).sort(byTime)
   const list=type=>dated.filter(r=>r.type===type)
   const tasks=list('Task'), done=tasks.filter(r=>r.status==='Completed').length
@@ -342,7 +344,7 @@ function App({user,logout,saveProfile,lockJournal}){
   const settings=()=>edit({type:'Profile settings'})
   views['My profile']=<Profile db={db} today={today} settings={settings} edit={edit} go={go}/>
   const motto=db.motto??'One day at a time.'
-  const mottoButton=motto&&<button className="motto" title="Edit motto" onClick={settings}>“{motto}”</button>
+  const mottoButton=motto&&<button className="motto" title="Edit motto" onClick={settings}><span>“{motto}”</span></button>
   const logo=<button className="logo" onClick={()=>go('My Day')}><span><Sprout/><BookOpen/></span>Lifolio</button>
   const dayLink=<button className="outline dayLink" onClick={()=>go('My Day',day)}>My Day<ArrowRight size={16}/></button>
   const PageIcon=pages[page]
@@ -401,7 +403,7 @@ function App({user,logout,saveProfile,lockJournal}){
       {busy&&<small role="status">Saving…</small>}
       <div inert={busy}>
       {modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
-      ['Sleep','Steps'].includes(modal.type)?<ActivityEditor item={modal} today={today}
+      ['Sleep','Steps'].includes(modal.type)?<ActivityEditor item={modal} today={today} phone={phone} close={close}
         commit={fields=>save({rows:activityRows(rows,modal.type,modal.date,fields)})}/>:
       modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
       modal.type==='Memory'&&modal.id==null?<><p>{pretty(modal.date)}</p><MomentInput date={modal.date} update={update}/></>:

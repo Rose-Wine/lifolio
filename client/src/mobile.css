@@ -30,8 +30,8 @@
   dialog{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px)}
   .profileDrop>button{min-height:44px}
 }
-@media(max-width:970px) and (display-mode:standalone){
-  :root{--tab-height:calc(62px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--tab-height)}
+@media(max-width:970px){
+  :root.installedApp{--tab-height:calc(62px + env(safe-area-inset-bottom));scroll-padding-bottom:var(--tab-height);
   main{padding-bottom:var(--tab-height)}
   .diarySheet{min-height:max(400px,calc(100svh - 204px - var(--tab-height) - env(safe-area-inset-top)))}
   .appTabs{
@@ -44,4 +44,5 @@
   .appTabs button{flex-direction:column;gap:5px;font-size:clamp(10px,2.8vw,12px);color:#e5decf}
   .appTabs button[aria-current]{color:#ffda9e;background:#fff5d90e;box-shadow:inset 0 3px #deb474}
   .planSaving{bottom:calc(var(--tab-height) + 8px)}
+  }
 }

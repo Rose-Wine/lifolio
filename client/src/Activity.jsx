@@ -72,7 +72,7 @@ function Walk({onStep}){
   </div>
 }
 
-export function ActivityEditor({item,today,commit}){
+export function ActivityEditor({item,today,commit,phone,close}){
   const {record,type,date}=item
   const [steps,setSteps]=useState(String(record?.steps??''))
   const [bed,setBed]=useState(record?.bedtime||'')
@@ -95,10 +95,21 @@ export function ActivityEditor({item,today,commit}){
       <p>{pretty(date)}</p>
       <label>Total steps<input required type="number" inputMode="numeric" min="0" max="999999" step="1" value={steps}
         placeholder="Enter your daily total" onChange={e=>setSteps(e.target.value)}/></label>
-      {date===today&&<Walk onStep={()=>setSteps(n=>String(Math.min(999999,Number(n)+1)))}/>}
+      {date===today&&(phone?<div className="walk">
+        <strong>Automatic steps</strong>
+        <small>Import daily totals from Health Connect into your encrypted journal starting today. Open and unlock Lifolio to sync.</small>
+        <small>{phone.builtIn?'Health Connect can count steps while Lifolio is closed.':'This phone needs a fitness app or watch that writes steps to Health Connect.'}</small>
+        <small>Manual totals override phone readings for that date.</small>
+        {phone.message&&<small role="status">{phone.message}</small>}
+        {phone.enabled?<div className="line">
+          <button type="button" className="outline" onClick={phone.connect}>Sync now</button>
+          <button type="button" className="link" onClick={phone.stop}>Stop imports</button>
+        </div>:<button type="button" className="outline" onClick={phone.connect}>Enable automatic steps</button>}
+        {phone.enabled&&<button type="button" className="link" onClick={close}>Done</button>}
+      </div>:<Walk onStep={()=>setSteps(n=>String(Math.min(999999,Number(n)+1)))}/>)}
     </>}
     <div className="line">
-      <button type="submit" className="primary" disabled={sleep?!length:steps===''}>{sleep?'Save sleep':'Save steps'}</button>
+      <button type="submit" className="primary" disabled={sleep?!length:steps===''||!!record?.phoneSteps&&Number(steps)===record.steps}>{sleep?'Save sleep':'Save steps'}</button>
       {record&&<button className="danger" type="button" onClick={()=>{if(confirm('Remove this entry for '+pretty(date)+'?'))commit(null)}}>Remove</button>}
     </div>
   </form>
