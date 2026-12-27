@@ -68,13 +68,17 @@ test('Atlas journal, files, atomic purchases, task credits, stale edits and acco
       }
     }finally{await mongoose.disconnect()}
   })
+  const credentials=new Map()
   async function register(){
     const email='journal-test-'+randomUUID()+'@example.invalid'
     emails.push(email)
+    const credential=crypto.getRandomValues(new Uint8Array(32))
+    const password=Buffer.from(credential).toString('base64')
     const response=await http(base+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json','X-Lifolio':'1'},
-      body:JSON.stringify({name:'Journal test',email,password:randomUUID()})})
+      body:JSON.stringify({name:'Journal test',email,password,remember:false})})
     assert.equal(response.status,201)
     const {user}=await response.json()
+    credentials.set(user.id,password)
     cookies.set(user.id,response.headers.get('set-cookie').split(';')[0])
     return user.id
   }
@@ -89,7 +93,7 @@ test('Atlas journal, files, atomic purchases, task credits, stale edits and acco
     keys.set(id,key)
     const profile=await protectProfile(id,{name:'Journal test'},key)
     const setup=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json','X-Lifolio':'1','X-Account':id},
-      body:JSON.stringify({vault,profile})})
+      body:JSON.stringify({vault,profile,credential:credentials.get(id),proof:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64')})})
     assert.equal(setup.status,200)
   }
   activateKey(a,keys.get(a))

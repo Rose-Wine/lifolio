@@ -1,24 +1,49 @@
 import React,{useEffect,useState} from 'react'
-import {activateKey,createVault,lock,protectProfile,revealProfile,unlock} from './vault.js'
-import {fetchRows} from './journal.js'
+import {loginCredential,activateKey,lock,protectProfile,revealProfile} from './vault.js'
+import {prepare} from './signIn.js'
+import {forget,remember,recalled} from './remember.js'
 
-async function setup(user,created){
-  const response=await fetch('/api/vault',{
-    method:'POST',headers:{'Content-Type':'application/json','X-Account':user.id,'X-Lifolio':'1'},
-    body:JSON.stringify({vault:created.vault,profile:await protectProfile(user.id,user,created.key)})
-  })
-  if(!response.ok)throw new Error('Could not confirm setup. Reconnect and reload before trying again.')
-  return (await response.json()).user
-}
-
-export function PrivateJournal({user,Journal,logout,saveProfile,Cover,refresh}){
+export function PrivateJournal({user,Journal,logout,saveProfile,Cover,refresh,Remember,initial}){
   const [opened,setOpened]=useState()
-  const [pending,setPending]=useState(null)
-  const [backup,setBackup]=useState(false)
+  const [pending,setPending]=useState()
+  const [checking,setChecking]=useState(true)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  const setupMode=!user.vault
-  useEffect(()=>()=>lock(),[])
+  const [backup,setBackup]=useState(false)
+  const [copied,setCopied]=useState(false)
+  const legacy=user.vault&&!user.vault.unified
+
+  async function enter(result){
+    const {user:account,key}=result
+    const profile=await revealProfile(account,key)
+    if(result.remember!==undefined){
+      try{
+        if(result.remember)await remember(account,key)
+        else await forget()
+      }catch{
+        if(result.remember)window.alert('This browser could not remember the device. You can still unlock with your password.')
+      }
+    }
+    activateKey(account.id,key)
+    setOpened({key,profile})
+    setPending(null)
+  }
+  useEffect(()=>{
+    const seed=initial.current
+    initial.current=null
+    let live=true
+    async function start(){
+      if(seed?.user.id===user.id&&seed.key){
+        if(seed.recovery)setPending(seed)
+        else await enter(seed)
+      }else if(user.vault?.unified){
+        const key=await recalled(user).catch(()=>null)
+        if(live&&key)await enter({user,key})
+      }
+    }
+    start().catch(()=>setError('Unlock with your login password.')).finally(()=>setChecking(false))
+    return ()=>{live=false;lock()}
+  },[])
   useEffect(()=>{
     if(!opened||!user.privateProfile)return
     let current=true
@@ -35,57 +60,58 @@ export function PrivateJournal({user,Journal,logout,saveProfile,Cover,refresh}){
     setError('')
     setBusy(true)
     try{
-      if(!crypto.subtle)throw new Error('Use HTTPS or localhost to open a private journal.')
-      const secret=fields.get('secret')
-      if(setupMode&&!pending){
-        if(secret!==fields.get('repeat'))throw new Error('The passphrases do not match.')
-        setPending(await createVault(user.id,secret))
-        return
+      if(pending)return await enter(pending)
+      const result=await prepare(user,fields.get('password'),fields.get('old'),backup)
+      result.remember=!!fields.get('remember')
+      if(result.remember&&navigator.onLine){
+        try{
+          const response=await fetch('/api/auth/remember',{method:'POST',
+            headers:{'Content-Type':'application/json','X-Account':user.id,'X-Lifolio':'1'},
+            body:JSON.stringify({credential:await loginCredential(user.email,fields.get('password'))})})
+          if(!response.ok)throw new Error()
+        }catch{window.alert('Your current sign-in could not be extended. You may need to log in again sooner.')}
       }
-      let account=user,key
-      if(setupMode){
-        if(fields.get('confirmation')!==pending.recovery.slice(-6))throw new Error('Check the last six characters.')
-        account=await setup(user,pending)
-        key=pending.key
-        refresh(account)
-        setPending(null)
-      }else{
-        try{key=await unlock(user.id,user.vault,secret,backup)}
-        catch{throw new Error('Could not unlock. Check your passphrase or backup key.')}
-      }
-      const profile=await revealProfile(account,key)
-      activateKey(account.id,key)
-      if(setupMode)await fetchRows(account.id)
-      setOpened({key,profile})
+      if(result.recovery){
+        refresh(result.user)
+        setPending(result)
+      }else await enter(result)
     }catch(err){
       lock()
-      setError(err.message)
+      setError(err.name==='OperationError'?'Check your password and try again.':err.message)
     }finally{setBusy(false)}
   }
-  if(opened)return <Journal user={opened.profile} logout={logout}
-    lockJournal={()=>window.location.reload()}
+  async function lockJournal(){
+    try{await forget()}catch{window.alert('Could not clear the remembered key. Clear site data after syncing.');return}
+    window.location.reload()
+  }
+  if(checking)return <div className="access"><p role="status">Opening Lifolio…</p></div>
+  if(opened)return <Journal user={opened.profile} logout={logout} lockJournal={lockJournal}
     saveProfile={async fields=>saveProfile(await protectProfile(user.id,fields))}/>
   return <div className="access"><div className="accessBook"><Cover/>
     <form className="accessForm" onSubmit={submit}>
-      <fieldset disabled={busy} key={pending?'save':backup?'backup':'password'}>
-        <h1>{pending?'Keep your backup key':setupMode?'Protect your journal':'Unlock your journal'}</h1>
+      <fieldset disabled={busy} key={pending?'save':'login'}>
         {pending?<>
-          <p>Save this key in your password manager. If you lose both your passphrase and this key, Lifolio cannot recover your writing.</p>
-          <label>Backup key<input readOnly value={pending.recovery} onFocus={e=>e.target.select()}/></label>
-          <label>Confirm the last six characters<input required autoComplete="off" name="confirmation" /></label>
-        </>:<>
-          <p>{setupMode?'Choose a unique passphrase, different from your login password. This device will encrypt existing journal text and profile notes. Keep both secrets private.':'Your writing opens on this device. Lifolio never receives your journal passphrase.'}</p>
-          <label>{backup?'Backup key':'Journal passphrase'}<input name="secret" type="password" required minLength={setupMode?15:1}
-            maxLength={512} autoComplete={setupMode?'new-password':'off'} placeholder={setupMode?'At least 15 characters':''}/></label>
-          {setupMode&&<label>Repeat passphrase<input name="repeat" required type="password" autoComplete="new-password"/></label>}
+          <h1>Save your recovery key</h1>
+          <p>Keep this code in a password manager. You only need it if you forget your password. This is the only time it appears.</p>
+          <code className="backupCode">{pending.recovery}</code>
+          <button type="button" className="link" onClick={async()=>{
+            try{await navigator.clipboard.writeText(pending.recovery);setCopied(true)}
+            catch{setError('Select the code and copy it manually.')}
+          }}>{copied?'Copied':'Copy recovery key'}</button>
+          <p>If you lose both your password and this key, your writing cannot be recovered.</p>
+        </>:user.loginVersion!==2?<><h1>Sign in again</h1><p>Log out and sign back in once to upgrade your journal.</p></>:<>
+          <h1>Unlock Lifolio</h1>
+          <p>Use your login password to open your journal.</p>
+          <label>Password<input name="password" type="password" required maxLength={256} autoComplete="current-password"/></label>
+          {legacy&&<>
+            <label>{backup?'Previous backup key':'Previous journal passphrase'}<input type="password" name="old" required autoComplete="off"/></label>
+            <button type="button" onClick={()=>setBackup(!backup)}>{backup?'Use previous passphrase':'Use previous backup key'}</button>
+          </>}
+          <Remember/>
         </>}
         {error&&<p role="alert">{error}</p>}
-        <button className="primary">{busy?'Please wait…':pending?'Encrypt my journal':setupMode?'Create backup key':'Unlock'}</button>
-        <div className="accessSwitch">
-          {!setupMode&&<button type="button" onClick={()=>{setBackup(!backup);setError('')}}>{backup?'Use passphrase':'Use backup key'}</button>}
-          {pending&&<button type="button" onClick={()=>setPending(null)}>Start over</button>}
-          {' '}<button type="button" onClick={logout}>Log out</button>
-        </div>
+        {user.loginVersion===2&&<button className="primary">{busy?'Please wait…':pending?'I’ve saved it · Open Lifolio':'Unlock'}</button>}
+        <div className="accessSwitch"><button type="button" onClick={logout}>Log out</button></div>
       </fieldset>
     </form>
   </div></div>

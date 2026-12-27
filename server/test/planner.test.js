@@ -41,7 +41,7 @@ test('Atlas rejects obsolete plaintext planner endpoints and mismatched accounts
     const email=randomUUID()+'@example.invalid'
     emails.push(email)
     const response=await fetch(base+'auth/register',{method:'POST',headers:{'Content-Type':'application/json','X-Lifolio':'1'},
-      body:JSON.stringify({email,name:'Planner test',password:randomUUID()})})
+      body:JSON.stringify({email,name:'Planner test',password:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'),remember:false})})
     assert.equal(response.status,201)
     const {user}=await response.json()
     return {cookie:response.headers.get('set-cookie').split(';')[0],'X-Account':user.id}

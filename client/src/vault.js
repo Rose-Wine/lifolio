@@ -27,20 +27,34 @@ async function derive(passphrase,salt){
 
 
 // The random journal key has two independent wrappers. Neither secret leaves this browser.
-export async function createVault(id,passphrase){
+// This credential is independent of the random salt used for journal encryption.
+export async function loginCredential(email,password){
+  const source=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits'])
+  const salt=utf8.encode('lifolio-login-v2:'+email.trim().toLowerCase())
+  return encode(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},source,256)))
+}
+export async function recoveryProof(recovery){
+  return encode(new Uint8Array(await crypto.subtle.digest('SHA-256',utf8.encode('lifolio-recovery:'+recovery.trim()))))
+}
+export async function createVault(id,passphrase,raw=random(32)){
   if(passphrase.length<15)throw new Error('Use at least 15 characters.')
   const salt=encode(random(16))
-  const raw=random(32)
   const recovery=encode(random(32))
   const wrapped=await seal(await derive(passphrase,salt),[id,'passphrase'],encode(raw))
   const backup=await seal(await aes(decode(recovery)),[id,'backup'],encode(raw))
   return {vault:{format:1,salt,wrapped,backup},recovery,key:await aes(raw)}
 }
-export async function unlock(id,vault,secret,backup=false){
+async function unwrap(id,vault,secret,backup){
   if(vault.format!==1)throw new Error('Update Lifolio to open this journal.')
   const wrapper=backup?await aes(decode(secret.trim())):await derive(secret,vault.salt)
   const raw=await unseal(wrapper,[id,backup?'backup':'passphrase'],backup?vault.backup:vault.wrapped)
-  return aes(decode(raw))
+  return decode(raw)
+}
+export async function unlock(id,vault,secret,backup=false){
+  return aes(await unwrap(id,vault,secret,backup))
+}
+export async function rewrap(id,vault,secret,backup,password){
+  return createVault(id,password,await unwrap(id,vault,secret,backup))
 }
 
 let active

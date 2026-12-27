@@ -23,8 +23,8 @@ export async function deviceRecord(id,update){
     if(latest?.token!==stored?.token||latest?.revision!==stored?.revision)
       throw new Error('Offline data changed. Reload before continuing.')
     if(!next)return null
-    const {id,email,name,vault,privateProfile,photo}=next.user
-    return {token,box,user:{id,email,name,vault,privateProfile,photo}}
+    const {id,email,name,vault,privateProfile,photo,loginVersion}=next.user
+    return {token,box,user:{id,email,name,vault,privateProfile,photo,loginVersion}}
   })
   return next
 }

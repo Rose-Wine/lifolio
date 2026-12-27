@@ -33,6 +33,8 @@ export const protectedProfile=profile.extend({
   location:z.literal(''),interests:z.literal('')
 })
 const schema = new mongoose.Schema({
+  loginVersion: Number,
+  recoveryHash: {type:String,select:false},
   vault: mongoose.Schema.Types.Mixed,
   privateProfile: String,
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
@@ -50,7 +52,7 @@ const schema = new mongoose.Schema({
 export const User = mongoose.model('User', schema)
 
 export function publicProfile(user) {
-  return { id: user.id, email: user.email,
+  return { id: user.id, email: user.email, ...(user.loginVersion?{loginVersion:user.loginVersion}:{}),
     ...(user.vault?{vault:user.vault,privateProfile:user.privateProfile}:{}),
     ...Object.fromEntries(Object.keys(profile.shape).map(key => [key, user[key]])) }
 }
