@@ -244,7 +244,7 @@ function App({user,logout,saveProfile,lockJournal}){
         <button className="outline" onClick={()=>edit({type:'Personal reflection',date:day})}><PenLine size={17}/>{db.reflections[day]?'Edit':'Write'} reflection</button>
       </div>
     </div>
-    <div className="grid">
+    <div className="grid dayGrid">
       {day<=today&&<Activity day={day} steps={steps} sleep={sleep} edit={edit}/>}
       {taskCard}
       {card(CalendarDays,heading('events'),jump('Calendar','Calendar'),<>{show(events)}{newBtn('Event')}</>)}

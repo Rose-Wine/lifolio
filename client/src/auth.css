@@ -10,7 +10,7 @@
 .journalCover .logo{display:flex;align-items:center;gap:10px;font-size:40px;color:#fff1ce}
 .journalCover>svg{width:90%;height:auto;stroke-width:1.15;margin:35px 0}
 .accessForm,.accessBook>p{align-self:center;margin:42px clamp(24px,5vw,65px)}
-.accessForm h1{font-size:clamp(26px,4vw,34px)}
+.accessForm h1{font-size:clamp(24px,3vw,29px)}
 .accessForm p{margin:8px 0 26px;font-size:15px}
 .accessForm fieldset{border:0;padding:0;margin:0;min-width:0}
 .accessForm label{margin-bottom:6px}
