@@ -8,9 +8,9 @@ button:focus-visible{outline:3px solid #cd9259;outline-offset:3px}
 svg{flex:none;stroke-width:1.75;width:20px;height:20px}
 svg[width="16"],svg[width="15"],svg[width="14"],svg[width="13"]{width:16px;height:16px}
 h1,h2,.logo{font:500 24px Lora,Georgia,serif;letter-spacing:-.55px}
-h1{font-size:34px}
+h1{font-size:28px}
 h2,.date,.line,.progress,.legend,small,.dateNav,header{display:flex;align-items:center;gap:10px}
-h2{font-size:22px}
+h2{font-size:19px}
 h2 svg{color:var(--green);width:22px;height:22px}
 h3{font-size:14px;margin:22px 0 4px;color:var(--green)}
 p{font-size:14px;color:#656b60;line-height:1.6;margin:12px 0}
@@ -20,7 +20,7 @@ aside button{justify-content:start;padding:13px 16px;gap:14px;border-radius:10px
 aside button:hover,.outline:hover{background:#e8ebdf}
 aside .active{background:#dce7da;color:#284f39;font-weight:650}
 aside label{font-size:10.5px;text-transform:uppercase;color:#83877d;letter-spacing:1.7px;font-weight:650;margin:29px 15px 9px}
-aside .logo{font-size:32px;color:#254d37;gap:10px;padding:0 12px 9px;letter-spacing:-1px}
+aside .logo{font-size:28px;color:#254d37;gap:10px;padding:0 12px 9px;letter-spacing:-1px}
 .logo span{position:relative;width:38px;height:45px}
 .logo svg{position:absolute;left:0;bottom:0;width:37px;height:30px;stroke-width:1.6}
 .logo svg:first-child{top:-1px;height:23px;background:#f4f4ec;z-index:1;width:23px;left:7px}
@@ -32,7 +32,7 @@ aside .logo{font-size:32px;color:#254d37;gap:10px;padding:0 12px 9px;letter-spac
 main{margin-left:var(--side);--gutter:clamp(24px,4vw,70px)}
 .pageContent{max-width:1550px;margin:auto;padding:26px var(--gutter) 60px}
 header{height:78px;gap:14px}
-header h2{margin-right:auto;font-size:28px}
+header h2{margin-right:auto;font-size:24px}
 .mobile{display:none}
 .primary,.outline{font-size:14px;border-radius:9px;padding:0 17px;height:41px;white-space:nowrap}
 .primary{background:var(--green);color:white}
@@ -40,7 +40,7 @@ header h2{margin-right:auto;font-size:28px}
 .outline{border:1px solid #dedfd6;background:#fffefa;color:#576055}
 .hero{padding:34px 4%;background:linear-gradient(90deg,#fff6e3bd,transparent 65%),url('/hills.png') center 52% /cover;border-radius:19px;overflow:hidden;box-shadow:inset 0 0 0 1px #775b2a0c}
 .date{font-size:14px;font-weight:550;color:#565e48}
-.hero h1{font-size:clamp(34px,3.1vw,50px);letter-spacing:-1.45px;line-height:1.25;margin:13px 0 7px;color:#284333;overflow-wrap:anywhere}
+.hero h1{font-size:clamp(34px,3.1vw,50px);letter-spacing:-.85px;line-height:1.25;margin:13px 0 7px;color:#284333;overflow-wrap:anywhere}
 .hero p{margin:0 0 23px;font-size:16px;color:#55594c}
 .hero .primary{height:44px;gap:11px}
 .hero .primary svg:last-child{margin-left:6px}
@@ -127,7 +127,7 @@ textarea{line-height:1.8;resize:vertical;margin-bottom:15px}
  main{--gutter:24px}
  .grid{--card-gap:15px;--card-inset:20px;grid-template-columns:1.08fr 1fr}
  section{padding:20px}
- h2{font-size:20px}
+ h2{font-size:18px}
  .hero{background-position:60% center}
 }
 @media(max-width:970px){

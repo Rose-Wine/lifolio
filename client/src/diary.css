@@ -24,7 +24,7 @@
 }
 .diaryDate{display:flex;align-items:center;justify-content:space-between;gap:6px;
   padding-block:32px 18px;border-bottom:1px solid var(--rule-color)}
-.diaryDate h1{font-size:clamp(24px,3vw,32px);line-height:1.3;margin-top:3px;color:#414322}
+.diaryDate h1{font-size:clamp(22px,2.6vw,28px);line-height:1.3;margin-top:3px;color:#414322}
 .diaryWeekday{font-size:12px;letter-spacing:2.2px;font-weight:650;text-transform:uppercase;color:#905733}
 .diaryControls{display:flex;align-items:center;flex:none;color:var(--leather)}
 .diaryControls button{min-width:36px;height:38px;border-radius:6px}
@@ -49,7 +49,7 @@
 .diaryLines h3{font-size:18px;color:var(--leather)}
 .reflectionHeading{display:flex;gap:4px;align-items:center;justify-content:space-between}
 .reflectionHeading button{color:var(--leather);gap:5px;font-size:14px;height:var(--pitch);border-radius:6px}
-.diaryLines .diaryWriting,.diaryPrompt{font-family:Georgia,serif;font-size:19px}
+.diaryLines .diaryWriting,.diaryPrompt{font-family:Georgia,serif;font-size:17px}
 .diaryPrompt{flex:1 0 auto;font-style:italic;color:#76634e;min-height:calc(3 * var(--pitch))}
 .diarySheet footer{display:flex;justify-content:center;align-items:center;gap:10px;height:60px;color:#80805a}
 .diarySheet footer:before,.diarySheet footer:after{content:'';height:1px;width:32px;background:#ac915c80}
@@ -82,7 +82,7 @@
   .diaryDate{padding-block:19px 12px;display:grid;grid-template-columns:1fr auto;gap:0}
   .diaryDate>div:first-child{display:contents}
   .diaryWeekday{grid-column:1;grid-row:1;letter-spacing:1.3px;font-size:11px}
-  .diaryDate h1{grid-column:1/-1;grid-row:2;font-size:23px;margin:0}
+  .diaryDate h1{grid-column:1/-1;grid-row:2;font-size:21px;margin:0}
   .diaryControls{grid-column:2;grid-row:1;margin-right:-8px}
   .diaryControls button{min-width:32px;height:32px}
   .diaryControls .todayPage{font-size:12px;padding:0 3px}
@@ -90,7 +90,7 @@
   .diaryLines h2 svg{width:17px;height:17px}
   .diaryLines h3{font-size:16px}
   .diaryLines p{font-size:15px}
-  .diaryLines .diaryWriting,.diaryPrompt{font-size:17px}
+  .diaryLines .diaryWriting,.diaryPrompt{font-size:16px}
   .reflectionHeading button{font-size:13px}
   .diarySheet footer{height:48px}
   .notebook .corner{width:44px;height:44px;padding:3px}
@@ -114,13 +114,13 @@
   .rightPage:after{content:'';position:absolute;right:8%;top:-5px;background:linear-gradient(90deg,#424322,#656339 50%,#3b3a1e);width:23px;height:64px;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
   .running,.leaf footer{font:500 12px Lora,serif;text-transform:uppercase;letter-spacing:2px;text-align:center;color:#856844}
   .running{display:flex;justify-content:center;align-items:center;gap:9px}
-  .leaf h1{font-size:clamp(23px,2.2vw,36px);text-align:center;margin:10px 0;color:#364c39}
+  .leaf h1{font-size:clamp(22px,2vw,30px);text-align:center;margin:10px 0;color:#364c39}
   .flourish{display:flex;align-items:center;gap:12px;margin:6px 0 18px;color:#707f5a}
   .flourish:before,.flourish:after{content:'';height:1px;background:#ac915c69;flex:1}
   .leaf p,.leaf h3{font:500 16px/1.95 Lora,Georgia,serif;white-space:pre-wrap;color:inherit;margin:6px 0 12px}
   .leaf h3{color:#38513d;font-size:19px;margin-bottom:0}
   .leaf footer{margin-top:auto;padding-top:22px;letter-spacing:1px}
-  .leaf .ruled{--pitch:34px;--rule-color:#98704d50;flex:1 0 auto;margin:12px 0 0;font:19px/var(--pitch) Georgia,serif;min-height:calc(9 * var(--pitch))}
+  .leaf .ruled{--pitch:34px;--rule-color:#98704d50;flex:1 0 auto;margin:12px 0 0;font:17px/var(--pitch) Georgia,serif;min-height:calc(9 * var(--pitch))}
   .leaf .prompt{font-style:italic;color:#776953}
   .leaf h1,.leaf h3,.flourish{color:#494622}
   .leaf .reflectionAction{align-self:center;margin-top:14px}
@@ -147,7 +147,7 @@
   @keyframes shade{0%,100%{opacity:0}50%{opacity:1}}
   .rightPage .running{padding-inline:14px}
   [data-theme="dark"] .leaf{
-    background-color:#302c25;color:var(--ink);
+    background-color:var(--sheet);color:var(--ink);
     box-shadow:0 2px #574838,0 4px #46392e,0 5px #695943,0 7px #392f24;
   }
   [data-theme="dark"] .leaf :is(h1,h3,.flourish){color:var(--olive)}

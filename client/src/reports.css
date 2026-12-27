@@ -3,7 +3,7 @@
 .switch{background:#ebece4;padding:4px;border-radius:11px;gap:2px}
 .switch button{padding:8px 16px;font-size:14px;border-radius:8px}
 .switch [aria-pressed=true]{color:white;background:var(--green)}
-.period h2{font-size:20px;text-align:center}
+.period h2{font-size:18px;text-align:center}
 .period button{min-width:28px;min-height:36px}
 .reports .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .reports section{container-type:inline-size}
@@ -17,7 +17,7 @@
 .ringLayout{justify-content:space-evenly;gap:clamp(16px,6cqw,42px);padding-block:8px}
 .ring{width:164px;height:164px;position:relative;flex:none}
 .ring>div:last-child{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
-.ring b{font:500 clamp(20px,7cqw,30px) Lora,serif;color:var(--green);max-width:110px;overflow-wrap:anywhere;text-align:center}
+.ring b{font:500 clamp(18px,6cqw,25px) Lora,serif;color:var(--green);max-width:110px;overflow-wrap:anywhere;text-align:center}
 .ringLayout dl{margin:0;display:grid;gap:16px;flex:1;max-width:210px}
 .ringLayout dt{color:#646c60;font-size:14px;gap:7px}
 .ringLayout dd{margin:3px 0 0 17px;font-weight:600;font-size:17px;overflow-wrap:anywhere}

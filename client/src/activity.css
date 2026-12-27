@@ -9,7 +9,7 @@
   .dayActivity button>svg:first-child{width:22px;height:22px}
 }
 .dayActivity button span{display:grid;gap:3px;flex:1}
-.dayActivity button strong{font:500 19px Lora,serif}
+.dayActivity button strong{font:500 17px Lora,serif}
 .dayActivity button>svg{color:var(--green)}
 .dayActivity button>svg:last-child{width:16px}
 .walk{display:grid;justify-items:start;gap:8px;margin-bottom:20px}
