@@ -25,6 +25,7 @@
   }
   h1,h2{color:var(--heading)}
   .motto,.pageContent>.motto{color:#ffe1b0}
+  .pageContent>.motto{--highlight:#b07f3659}
   .pageHeading::before{background:var(--edge)}
   section,dialog,.accessBook,.profileDrop,.dayDetails,.shelf .keepsake{
     background:linear-gradient(145deg,#ffffff06,transparent 70%),url('/paper.svg'),var(--paper);

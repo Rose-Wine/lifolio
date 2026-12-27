@@ -131,7 +131,7 @@ export function useOffline(user,today,setJournal,setReady,setProblem){
   }
   async function enable(journal){
     if(!navigator.onLine)throw new Error('Connect to the internet to set up offline access.')
-    if(import.meta.env.PROD){
+    if(import.meta.env.PROD&&!window.LifolioSteps){
       if(!navigator.serviceWorker||!window.caches)throw new Error('Offline launch isn’t supported by this browser.')
       // An older worker may still be active while the new app files are downloading.
       const downloaded=async()=>{

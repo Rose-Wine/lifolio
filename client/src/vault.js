@@ -68,6 +68,10 @@ export function journalKey(id){
 const privateFields=['title','notes','text','category','giver','filename','unit','bedtime','wake','steps']
 export async function protect(id,type,value){
   const fields={},stored={...value}
+  if(type==='Steps'&&value.phoneSteps){
+    fields.phoneSteps=true
+    delete stored.phoneSteps
+  }
   for(const name of privateFields){
     if(value[name]===undefined)continue
     fields[name]=value[name]

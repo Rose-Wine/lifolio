@@ -56,8 +56,20 @@ header .logo,.pageContent>.motto{display:none}
   header .quickAdd svg{width:31px;height:31px;padding:5px;background:#ead1a4;color:#393a21;border-radius:50%}
   header .avatar{width:31px;height:31px;font-size:16px}
   header .motto,.factBox>p{display:none}
-  .pageContent>.motto{display:block;margin:0 auto 12px;padding:0 8px;max-width:42ch;
-    font:italic 16px/1.4 Georgia,serif;color:#50351e;text-wrap:balance}
+  .pageContent>.motto{
+    --highlight:#eaba61a8;
+    display:flex;width:100%;gap:12px;margin:0 auto 12px;padding:5px 0;
+    font:italic 16px/1.5 Georgia,serif;color:#50351e;text-wrap:balance;
+  }
+  .pageContent>.motto span{
+    max-width:38ch;min-width:0;padding:0 7px;
+    background:repeating-linear-gradient(-1deg,transparent 0 3px,var(--highlight) 3px 12px,transparent 12px 24px);
+    border-radius:6px 3px 8px 2px;
+  }
+  .pageContent>.motto::before,.pageContent>.motto::after{
+    content:'';flex:1;min-width:12px;height:1px;background:linear-gradient(90deg,transparent,var(--brass));
+  }
+  .pageContent>.motto::after{transform:scaleX(-1)}
   .pageContent{padding-top:12px}
   .pageHeading{align-items:center;gap:12px;margin-bottom:12px}
   .pageHeading h2{color:var(--olive);font-size:19px;gap:7px}
