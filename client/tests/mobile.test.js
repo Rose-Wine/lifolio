@@ -4,6 +4,14 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 
 const origin='https://lifolio.example'
+test('light is the default even on dark devices, and an explicit theme is preserved',()=>{
+  const script=readFileSync(new URL('../public/theme.js',import.meta.url),'utf8')
+  for(const saved of [null,'light','dark','invalid']){
+    const document={documentElement:{dataset:{}}}
+    runInNewContext(script,{document,localStorage:{getItem:()=>saved},matchMedia:()=>({matches:true})})
+    assert.equal(document.documentElement.dataset.theme,saved==='dark'?'dark':'light')
+  }
+})
 test('public assets finish downloading before the offline worker takes control',async()=>{
   const events={}
   const order=[]
