@@ -1,3 +1,4 @@
+import {journalKey,seal,unseal} from './vault.js'
 import {diff,flatten,hydrate,identity} from './journal.js'
 
 const activeKey='lifolio.offline.account'
@@ -9,7 +10,25 @@ export function lockOffline(){
 }
 
 // One transaction per edit: either both the local view and outbox survive, or neither does.
-export function deviceRecord(id,update){
+export async function deviceRecord(id,update){
+  const key=journalKey(id)
+  const stored=await rawRecord(id)
+  const current=stored?.box?await unseal(key,[id,'device'],stored.box):stored
+  if(!update)return current
+  const next=update(current)
+  const token=crypto.randomUUID()
+  const box=next&&await seal(key,[id,'device'],next)
+  // Crypto runs outside IndexedDB transactions. Compare the token inside the write transaction.
+  await rawRecord(id,latest=>{
+    if(latest?.token!==stored?.token||latest?.revision!==stored?.revision)
+      throw new Error('Offline data changed. Reload before continuing.')
+    if(!next)return null
+    const {id,email,name,vault,privateProfile,photo}=next.user
+    return {token,box,user:{id,email,name,vault,privateProfile,photo}}
+  })
+  return next
+}
+function rawRecord(id,update){
   return new Promise((resolve,reject)=>{
     const open=indexedDB.open('lifolio-offline',1)
     open.onupgradeneeded=()=>open.result.createObjectStore('journals')
@@ -39,7 +58,7 @@ export function deviceRecord(id,update){
 export async function offlineUser(){
   const id=trustedAccount()
   if(!id)return null
-  const record=await deviceRecord(id)
+  const record=await rawRecord(id)
   return trustedAccount()===id&&record?.user.id===id?record.user:null
 }
 

@@ -73,9 +73,17 @@ export function parseChanges(body) {
       if (!entry.version) return null
       continue
     }
-    const result=spec[1].safeParse(entry.value)
+    const {sealed,...fields}=entry.value??{}
+    const result=spec[1].safeParse(fields)
     if (!result.success || result.data.id!==entry.id || !!result.data.fileKey!==!!result.data.filename) return null
     entry.value=result.data
+    if(sealed!==undefined){
+      if(!z.string().min(40).max(4100000).base64().safeParse(sealed).success)return null
+      for(const field of ['text','notes','title','category','giver','filename','unit']){
+        if(entry.value[field] && entry.value[field]!=='*')return null
+      }
+      entry.value.sealed=sealed
+    }
   }
   return parsed.data
 }

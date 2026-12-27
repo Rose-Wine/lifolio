@@ -4,8 +4,7 @@ import cookieParser from 'cookie-parser'
 import { rateLimit } from 'express-rate-limit'
 import jwt from 'jsonwebtoken'
 import argon2 from 'argon2'
-import { credentials, signup, profile, publicProfile, User } from './user.js'
-import { planner } from './planner.js'
+import { credentials, signup, profile, protectedProfile, vaultSetup, publicProfile, User } from './user.js'
 import { journal } from './journal.js'
 
 const lifetime = 7 * 24 * 60 * 60
@@ -90,10 +89,12 @@ export async function authRouter({ secret, secure, users = User }) {
   })
 
   router.put('/auth/profile', express.json({ limit: '160kb' }), async (req, res) => {
-    const parsed = profile.safeParse(req.body)
+    const encrypted=!!req.body?.privateProfile
+    const parsed = (encrypted?protectedProfile:profile).safeParse(req.body)
     if (!parsed.success) return res.status(400).json({ error: 'Check your profile fields and display name.' })
     if (req.get('X-Account') !== req.sessionFilter._id) return res.status(401).json(expired)
-    const user = await users.findOneAndUpdate(req.sessionFilter, { $set: parsed.data }, { new: true })
+    if(!encrypted)return res.status(409).json({error:'Update Lifolio and unlock your profile first.'})
+    const user = await users.findOneAndUpdate({...req.sessionFilter,vault:{$exists:true}}, { $set: parsed.data }, { new: true })
     if (!user) return res.status(401).json(expired)
     res.json({ user: publicProfile(user) })
   })
@@ -106,8 +107,18 @@ export async function authRouter({ secret, secure, users = User }) {
     req.owner = req.sessionFilter._id
     next()
   })
+  router.post('/vault',express.json({limit:'160kb'}),async(req,res)=>{
+    const vault=vaultSetup.safeParse(req.body?.vault)
+    const fields=protectedProfile.safeParse(req.body?.profile)
+    if(!vault.success||!fields.success)return res.status(400).json({error:'Invalid journal setup.'})
+    const user=await users.findOneAndUpdate({...req.sessionFilter,vault:{$exists:false}},
+      {$set:{vault:vault.data,...fields.data}},{new:true})
+    if(!user)return res.status(409).json({error:'Reload to check your journal setup.'})
+    res.json({user:publicProfile(user)})
+  })
   router.use('/journal',journal)
-  router.use(planner)
+  // Old clients must reload instead of writing readable planner text.
+  router.use(['/tasks','/events'],(req,res)=>res.status(409).json({error:'Update Lifolio and unlock your journal first.'}))
 
   router.use((error, req, res, next) => {
     if (error.code === 11000) return res.status(409).json({ error: 'Could not create this account. Try logging in or use another email.' })

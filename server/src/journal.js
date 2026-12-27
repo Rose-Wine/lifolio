@@ -60,8 +60,11 @@ journal.get('/files/:id',async(req,res)=>{
 
 async function applyChanges(userId,changes,session){
   // Serialize related writes per owner, including concurrent link and unlink requests.
-  const account=await collection('users').updateOne({_id:userId},{$inc:{journalRevision:1}},{session})
-  if(!account.matchedCount)fail('Please log in again.',401)
+  const account=await collection('users').findOneAndUpdate({_id:userId},{$inc:{journalRevision:1}},
+    {session,projection:{vault:1},includeResultMetadata:false})
+  if(!account)fail('Please log in again.',401)
+  if(!account.vault||changes.some(({value})=>value&&!value.sealed))
+    fail('Reload Lifolio to unlock your private journal.',409)
   const items=new Set()
   const targets=[]
   const links=[]

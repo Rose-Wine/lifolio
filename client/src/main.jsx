@@ -76,7 +76,7 @@ function Modal({title,close,children}){
   </dialog>
 }
 
-function ProfileMenu({name,photo,email,settings,profile,logout,offline,enabled}){
+function ProfileMenu({name,photo,email,settings,profile,logout,lockJournal,offline,enabled}){
   const [open,setOpen]=useState(false)
   const wrap=useRef(null)
   const toggle=useRef(null)
@@ -102,12 +102,13 @@ function ProfileMenu({name,photo,email,settings,profile,logout,offline,enabled})
       <ThemeButton/>
       <button onClick={()=>{setOpen(false);offline()}}><CloudOff size={16}/>Offline access{enabled?' · On':''}</button>
       <InstallButton/>
+      <button onClick={lockJournal}><BookOpen size={16}/>Lock journal</button>
       <button onClick={logout}><LogOut size={16}/>Log out</button>
     </div>}
   </div>
 }
 
-function App({user,logout,saveProfile}){
+function App({user,logout,saveProfile,lockJournal}){
   const [today,setToday]=useState(()=>key())
   useEffect(()=>{
     const refresh=()=>setToday(key())
@@ -364,7 +365,7 @@ function App({user,logout,saveProfile}){
         {page==='My diary'&&dayLink}
         <button aria-label="Quick add" title="Quick add" className={page==='My diary'?'mobile quickAdd':'primary quickAdd'} onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>
         <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')}
-          logout={signOut} enabled={device.enabled} offline={()=>edit({type:'Offline access'})}/>
+          logout={signOut} lockJournal={lockJournal} enabled={device.enabled} offline={()=>edit({type:'Offline access'})}/>
       </header>
       <div className="pageContent">
         {mottoButton}

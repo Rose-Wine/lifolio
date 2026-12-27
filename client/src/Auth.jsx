@@ -1,3 +1,4 @@
+import {PrivateJournal} from './PrivateJournal'
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Eye, EyeOff, Sprout } from 'lucide-react'
 import './auth.css'
@@ -150,7 +151,7 @@ export function Auth({ journal: Journal }) {
       throw error
     }
   }
-  if (user) return <Journal key={user.id} user={user} logout={logout} saveProfile={saveProfile}/>
+  if (user) return <PrivateJournal Cover={Cover} Journal={Journal} refresh={account=>setUser(old=>old?.id===account.id?account:old)} key={user.id} user={user} logout={logout} saveProfile={saveProfile}/>
   return <div className="access">
     <div className="accessBook">
       <Cover/>

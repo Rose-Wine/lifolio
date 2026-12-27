@@ -87,16 +87,24 @@ test('Atlas account lifecycle through the client proxy', { skip: process.env.TES
   const profile = { name: 'Updated', motto: 'Hello', bio: '', location: '', interests: '', occupation: '' }
   await call('profile', 401, profile, first.cookie, 'another-user')
   await call('profile', 400, { ...profile, email }, first.cookie, id)
-  await call('profile', 200, profile, first.cookie, id)
+  await call('profile', 409, profile, first.cookie, id)
+  const {createVault,protectProfile}=await import('../../client/src/vault.js')
+  const {vault,key}=await createVault(id,randomUUID())
+  const encrypted=await protectProfile(id,profile,key)
+  const setup=await fetch('http://127.0.0.1:5174/api/vault',{method:'POST',headers:{
+    'Content-Type':'application/json','X-Lifolio':'1','X-Account':id,cookie:first.cookie},
+    body:JSON.stringify({vault,profile:encrypted})})
+  assert.equal(setup.status,200)
+  await call('profile', 200, encrypted, first.cookie, id)
   // Exercise the same profile endpoint with a payload larger than the old 20 KB limit.
   const photo = 'data:image/jpeg;base64,' + Buffer.concat([
     Buffer.from('ffd8ffe000104a46494600010100000100010000','hex'),
     Buffer.alloc(32000), Buffer.from('ffd9','hex')
   ]).toString('base64')
   await call('profile', 413, { ...profile, photo: 'A'.repeat(170000) }, first.cookie, id)
-  await call('profile', 200, { ...profile, photo }, first.cookie, id)
+  await call('profile', 200, { ...encrypted, photo }, first.cookie, id)
   assert.equal((await call('me', 200, undefined, first.cookie)).user.photo, photo)
-  await call('profile', 200, { ...profile, photo: '' }, first.cookie, id)
+  await call('profile', 200, { ...encrypted, photo: '' }, first.cookie, id)
   assert.equal((await call('me', 200, undefined, first.cookie)).user.photo, '')
   await call('logout', 204, {}, first.cookie)
   await call('me', 401, undefined, first.cookie)

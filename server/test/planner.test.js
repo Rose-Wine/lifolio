@@ -20,7 +20,7 @@ test('planner validates dates, statuses, ownership and credit fields',()=>{
   assert.ok(!eventFields.safeParse({...event,important:'false'}).success)
 })
 
-test('Atlas planner CRUD, links, stale edits and account isolation', {skip:process.env.TEST_ATLAS!=='yes'},async t=>{
+test('Atlas rejects obsolete plaintext planner endpoints and mismatched accounts', {skip:process.env.TEST_ATLAS!=='yes'},async t=>{
   const {uri}=readConfig(process.env)
   await mongoose.connect(uri,{dbName:'lifolio',autoCreate:false,autoIndex:false,serverSelectionTimeoutMS:10000})
   const emails=[]
@@ -55,31 +55,9 @@ test('Atlas planner CRUD, links, stale edits and account isolation', {skip:proce
   const a=await account(), b=await account()
   await call({},'tasks',401)
   await call({...a,'X-Account':b['X-Account']},'events',401)
-  await call(a,'tasks',400,'POST',{...task,userId:b['X-Account']})
-  for(const [path,item,changes] of [['tasks',task,{status:'Completed',goalId:randomUUID(),goalIdCredit:{amount:1,counting:true}}],
-    ['events',event,{date:'2026-12-23',status:'Attended',important:false}]]){
-    const url=path+'/'+item.id
-    const saved=await call(a,path,201,'POST',item)
-    assert.equal(saved.version,1)
-    await call(a,path,409,'POST',item)
-    assert.deepEqual(await call(a,path+'?date='+date,200),[saved])
-    assert.deepEqual(await call(b,path,200),[])
-    await call(b,url,409,'PUT',item)
-    await call(b,url,409,'DELETE',{})
-    const next=await call(a,url,200,'PUT',{...item,...changes})
-    assert.equal(next.version,2)
-    assert.deepEqual(await call(a,path,200),[next])
-    await call(a,url,409,'PUT',item)
-    await call(a,url,409,'DELETE',{})
-    if(path==='tasks'){
-      await call(a,'tasks/unlink',204,'POST',{field:'goalId',id:changes.goalId})
-      const [unlinked]=await call(a,path,200)
-      assert.equal(unlinked.goalId,undefined)
-      assert.equal(unlinked.goalIdCredit,undefined)
-    }
-    await call(a,url,204,'DELETE',{},path==='tasks'?3:2)
-    assert.deepEqual(await call(a,path,200),[])
-  }
+  await call(a,'tasks',409,'POST',task)
+  await call(a,'events',409,'POST',event)
+  await call(a,'tasks/'+task.id,409,'PUT',task)
   await call(a,'auth/logout',204,'POST',{})
   await call(a,'events',401)
 })
