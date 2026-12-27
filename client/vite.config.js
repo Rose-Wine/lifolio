@@ -11,7 +11,7 @@ export default defineConfig({
     writeBundle({dir},bundle){
       // Include lazy routes and fonts, not just the files visited during setup.
       const assets=['/','/theme.js','/paper.svg','/ring.svg','/library.png','/manifest.webmanifest',
-        '/lifolio-180.png','/lifolio-192.png','/lifolio-512.png',
+        '/lifolio-180.png','/lifolio-192.png','/lifolio-512.png','/Lifolio.url',
         ...Object.keys(bundle).filter(file=>file.startsWith('assets/')).map(file=>'/'+file)]
       const hash=createHash('sha256')
       for(const path of assets)hash.update(readFileSync(join(dir,path==='/'?'index.html':path)))

@@ -2,6 +2,9 @@
   display:flex;margin:18px auto 0;min-height:40px;font-size:14px;color:var(--green);
 }
 .installGuide{text-align:left}
+.desktopInstall{margin-bottom:18px}
+.desktopInstall h3{margin-top:18px}
+.desktopInstall a.outline{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .installGuide .line h2{display:flex;font-size:22px}
 .installGuide .line button{width:40px;height:40px;justify-content:center}
 .installGuide .dialogBody p{font-size:15px;line-height:1.6;margin:8px 0 16px}
