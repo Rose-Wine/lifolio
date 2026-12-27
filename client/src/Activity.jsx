@@ -1,0 +1,101 @@
+import React,{useEffect,useRef,useState} from 'react'
+import {Footprints,Moon,Pencil,Plus} from 'lucide-react'
+import {pretty,clock} from './data'
+import {duration,sleepMinutes,stepDetector,stepLabel} from './activity.js'
+import './activity.css'
+
+export function Activity({sleep,steps,day,edit}){
+  const length=sleepMinutes(sleep?.bedtime,sleep?.wake)
+  return <section className="dayActivity" aria-label="Steps and sleep">
+    <button onClick={()=>edit({type:'Steps',date:day,record:steps})}>
+      <Footprints/><span><small>Steps</small><strong>{steps?stepLabel(steps.steps):'Add steps'}</strong></span>
+      {steps?<Pencil/>:<Plus/>}
+    </button>
+    <button onClick={()=>edit({type:'Sleep',date:day,record:sleep})}>
+      <Moon/><span><small>Sleep</small><strong>{length?duration(length):'Add sleep'}</strong>
+      {length&&<small>{clock(sleep.bedtime)} – {clock(sleep.wake)}</small>}</span>
+      {sleep?<Pencil/>:<Plus/>}
+    </button>
+  </section>
+}
+
+function Walk({onStep}){
+  const [running,setRunning]=useState(false)
+  const [notice,setNotice]=useState('')
+  const [asking,setAsking]=useState(false)
+  const callback=useRef(onStep)
+  callback.current=onStep
+  const motion=window.DeviceMotionEvent
+  const unavailable='Motion is unavailable. Enter the total from your phone instead.'
+  useEffect(()=>{
+    if(!running)return
+    const detect=stepDetector()
+    const timer=setTimeout(()=>{setRunning(false);setNotice(unavailable)},5000)
+    function read(event){
+      const stepped=detect(event.accelerationIncludingGravity,event.timeStamp)
+      if(stepped===null)return
+      clearTimeout(timer)
+      if(stepped)callback.current()
+    }
+    function pause(){
+      if(document.hidden){
+        setRunning(false)
+        setNotice('Counting paused. Save your steps or start again.')
+      }
+    }
+    window.addEventListener('devicemotion',read)
+    document.addEventListener('visibilitychange',pause)
+    return ()=>{
+      clearTimeout(timer)
+      window.removeEventListener('devicemotion',read)
+      document.removeEventListener('visibilitychange',pause)
+    }
+  },[running])
+  if(!motion||!window.isSecureContext)return null
+  async function start(){
+    setAsking(true)
+    setNotice('')
+    try{
+      if(motion.requestPermission&&await motion.requestPermission()!=='granted')throw new Error()
+      setRunning(true)
+    }catch{setNotice(unavailable)}
+    finally{setAsking(false)}
+  }
+  return <div className="walk">
+    <button type="button" className="outline" disabled={asking} onClick={running?()=>setRunning(false):start}>
+      <Footprints size={17}/>{running?'Stop counting':'Count a walk'}
+    </button>
+    <small role="status">{notice||(running?'Counting… Keep this screen open. Save when finished.':
+      'Adds estimated steps to the total above while this screen stays open. Motion stays on your phone.')}</small>
+  </div>
+}
+
+export function ActivityEditor({item,today,commit}){
+  const {record,type,date}=item
+  const [steps,setSteps]=useState(String(record?.steps??''))
+  const [bed,setBed]=useState(record?.bedtime||'')
+  const [wake,setWake]=useState(record?.wake||'')
+  const sleep=type==='Sleep'
+  const length=sleepMinutes(bed,wake)
+  return <form onSubmit={event=>{
+    event.preventDefault()
+    if(sleep?!length:steps==='')return
+    commit(sleep?{bedtime:bed,wake}:{steps:Number(steps)})
+  }}>
+    <p>{pretty(date)}</p>
+    {sleep?<>
+      <label>Fell asleep<input required type="time" value={bed} onChange={e=>setBed(e.target.value)}/></label>
+      <label>Woke up<input required type="time" value={wake} onChange={e=>setWake(e.target.value)}/></label>
+      <p aria-live="polite">{length?duration(length)+' of sleep'+(bed>wake?' · Bedtime was the previous night.':''):
+        bed&&wake?'Choose different times.':'Log sleep on the day you woke up.'}</p>
+    </>:<>
+      <label>Total steps<input required type="number" inputMode="numeric" min="0" max="999999" step="1" value={steps}
+        placeholder="Enter your daily total" onChange={e=>setSteps(e.target.value)}/></label>
+      {date===today&&<Walk onStep={()=>setSteps(n=>String(Math.min(999999,Number(n)+1)))}/>}
+    </>}
+    <div className="line">
+      <button type="submit" className="primary" disabled={sleep?!length:steps===''}>{sleep?'Save sleep':'Save steps'}</button>
+      {record&&<button className="danger" type="button" onClick={()=>{if(confirm('Remove this entry for '+pretty(date)+'?'))commit(null)}}>Remove</button>}
+    </div>
+  </form>
+}

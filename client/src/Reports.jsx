@@ -1,5 +1,6 @@
 import React,{useState} from 'react'
-import {Target,CircleCheck} from 'lucide-react'
+import {activitySeries,duration,stepLabel} from './activity.js'
+import {Target,CircleCheck,Footprints,Moon} from 'lucide-react'
 import {PieChart,Pie,AreaChart,Area,CartesianGrid,Tooltip,ResponsiveContainer,XAxis,YAxis} from 'recharts'
 import {Wallet,ListChecks,ChevronLeft,ChevronRight,BookOpen,ChartNoAxesColumn,ChartLine,Award,Flag} from 'lucide-react'
 import {money,pretty} from './data'
@@ -19,6 +20,40 @@ function DayDetails({active,payload}){
     <strong>{money(amount)}</strong>
     {change!=null&&<small>{change===0?'Same as the day before':money(Math.abs(change))+(change>0?' more':' less')+' than the day before'}</small>}
   </div>
+}
+
+function ActivityTrend({points,weekly,metric}){
+  const sleep=metric==='sleep'
+  const title=sleep?'Sleep':'Steps'
+  const color=sleep?gold:green
+  const format=sleep?duration:stepLabel
+  const logged=points.map(p=>p[metric]).filter(n=>n!=null)
+  const sum=logged.reduce((a,b)=>a+b,0)
+  return <section className="activityReport">
+    <div className="line"><h2>{sleep?<Moon/>:<Footprints/>}{title}</h2>
+      {!!logged.length&&<strong>{sleep?duration(Math.round(sum/logged.length))+' average':stepLabel(sum)+' total'}</strong>}
+    </div>
+    {logged.length?<>
+      <div className="trendPlot"><ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={points} margin={{top:10,right:14,bottom:0,left:0}} aria-label={sleep?'Hours asleep by wake date':'Daily steps'}>
+          <CartesianGrid vertical={false} stroke="var(--rule)" strokeDasharray="4 5"/>
+          <XAxis dataKey="date" tickFormatter={date=>weekly?pretty(date,{weekday:'short'}):Number(date.slice(-2))}
+            tickLine={false} axisLine={false} minTickGap={8} tick={{fill:'var(--quiet)',fontSize:11}}/>
+          <YAxis width={46} tickLine={false} axisLine={false} allowDecimals={false}
+            tickFormatter={n=>sleep?Number((n/60).toFixed(1))+'h':compact.format(n)} tick={{fill:'var(--quiet)',fontSize:11}}/>
+          <Tooltip isAnimationActive={false} content={({active,payload})=>{
+            const point=payload?.[0]?.payload
+            return active&&point?.[metric]!=null?<div className="dayDetails"><small>{pretty(point.date,{month:'short',day:'numeric'})}</small>
+              <strong>{format(point[metric])}</strong></div>:null
+          }}/>
+          <Area dataKey={metric} type="linear" stroke={color} fill={color} fillOpacity={0.13} strokeWidth={2.5}
+            dot={({cx,cy,value,index})=>value==null?null:<circle key={index} cx={cx} cy={cy} r={weekly?4:3} fill={color}/>}
+            connectNulls={false} isAnimationActive={false}/>
+        </AreaChart>
+      </ResponsiveContainer></div>
+      <small>{logged.length} {logged.length===1?'day':'days'} logged{sleep?' · By wake date':' · '+stepLabel(Math.round(sum/logged.length))+' per logged day'}</small>
+    </>:<p>No {metric} recorded this {weekly?'week':'month'}. Add an entry in My Day.</p>}
+  </section>
 }
 
 function SpendingTrend({daily,weekly,spent}){
@@ -68,6 +103,7 @@ export default function Reports({db,day,today,go,edit,calendar}){
   const format=date=>pretty(date,{month:'short',day:'numeric',year:'numeric'})
   const title=weekly?format(start)+' – '+format(end):pretty(start,{month:'long',year:'numeric'})
   const {goalMonths,daily,spent,target,categories,done,undone,postponed,attended,reflections,memories,lifeEvents,milestones,achievements}=summarize(db,range,today)
+  const activity=activitySeries(db.rows,daily)
   const count=done+undone
   const over=target&&spent>target
   const period=weekly?'week':'month'
@@ -89,6 +125,8 @@ export default function Reports({db,day,today,go,edit,calendar}){
     </div>
     <div className="grid">
       <SpendingTrend key={budgetKey} daily={daily} weekly={weekly} spent={spent}/>
+      <ActivityTrend points={activity} weekly={weekly} metric="steps"/>
+      <ActivityTrend points={activity} weekly={weekly} metric="sleep"/>
       <section>
         <div className="line"><h2><Wallet/>Budget</h2>
           <button className="link" onClick={()=>edit({type:'Spending target',budgetKey,title})}>{target?'Edit':'Set'} budget</button>

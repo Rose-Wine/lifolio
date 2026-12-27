@@ -65,7 +65,7 @@ export function journalKey(id){
   return active.key
 }
 
-const privateFields=['title','notes','text','category','giver','filename','unit']
+const privateFields=['title','notes','text','category','giver','filename','unit','bedtime','wake','steps']
 export async function protect(id,type,value){
   const fields={},stored={...value}
   for(const name of privateFields){

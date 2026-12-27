@@ -1,0 +1,16 @@
+.dayActivity{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;padding:0}
+.dayActivity button{padding:18px clamp(10px,2vw,26px);text-align:left;gap:14px;min-width:0}
+.dayActivity button+button{border-left:1px solid var(--rule)}
+.dayActivity button span{display:grid;gap:3px;flex:1}
+.dayActivity button strong{font:500 19px Lora,serif}
+.dayActivity button>svg{color:var(--green)}
+.dayActivity button>svg:last-child{width:16px}
+.walk{display:grid;justify-items:start;gap:8px;margin-bottom:20px}
+.activityReport .trendPlot{height:185px}
+@media(max-width:600px){
+  .dayActivity button{align-items:flex-start;gap:7px;padding:15px 10px}
+  .dayActivity button strong{font-size:15px}
+  .dayActivity button>svg{width:17px;height:18px}
+  .dayActivity button>svg:last-child{display:none}
+  .dayActivity small{font-size:12px}
+}

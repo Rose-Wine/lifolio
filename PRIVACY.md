@@ -8,7 +8,7 @@ Choose **Lock journal** to clear remembered access and lock the current tab. Sav
 
 ## What the database contains
 
-The browser encrypts titles, notes, reflections, categories, gift giver names, filenames, goal units, the personal motto, biography, occupation, location and interests. Search and reports use the decrypted records in the unlocked app. Offline journal snapshots and queued changes are encrypted together.
+The browser encrypts daily step counts, bedtime and wake times, titles, notes, reflections, categories, gift giver names, filenames, goal units, the personal motto, biography, occupation, location and interests. Search and reports use the decrypted records in the unlocked app. Offline journal snapshots and queued changes are encrypted together.
 
 Account email, display name, profile photo, attachment contents, dates, amounts, status values, progress, record types, identifiers, links and activity metadata remain visible to the server. Avoid putting private writing in attachments. The service still authenticates accounts and manages access to records.
 
