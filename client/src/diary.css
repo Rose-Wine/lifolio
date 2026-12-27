@@ -31,9 +31,14 @@
 .diaryControls button:enabled:hover,.reflectionHeading button:hover{background:#ad86521a}
 .diaryControls .todayPage{padding:0 6px;font-size:14px}
 .diaryControls .todayPage:disabled{color:var(--quiet);cursor:default}
-.diaryLines{
-  flex:1;display:flex;flex-direction:column;
+/* Keep each line box on the paper grid, even when the page grows taller. */
+.diaryLines,.leaf .ruled{
   background:repeating-linear-gradient(transparent 0 calc(var(--pitch) - 1px),var(--rule-color) calc(var(--pitch) - 1px) var(--pitch));
+}
+.diaryLines{flex:1;display:flex;flex-direction:column}
+.diaryPrompt,.leaf button.ruled{
+  appearance:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  padding:0;border-radius:0;text-align:left;
 }
 .diaryLines h2,.diaryLines h3,.diaryLines p,.diaryPrompt{
   font:500 17px/var(--pitch) Lora,Georgia,serif;margin:0;white-space:pre-wrap;color:inherit;
@@ -45,7 +50,7 @@
 .reflectionHeading{display:flex;gap:4px;align-items:center;justify-content:space-between}
 .reflectionHeading button{color:var(--leather);gap:5px;font-size:14px;height:var(--pitch);border-radius:6px}
 .diaryLines .diaryWriting,.diaryPrompt{font-family:Georgia,serif;font-size:19px}
-.diaryPrompt{display:block;flex:1;text-align:left;align-content:start;font-style:italic;color:#76634e;min-height:calc(3 * var(--pitch))}
+.diaryPrompt{flex:1 0 auto;font-style:italic;color:#76634e;min-height:calc(3 * var(--pitch))}
 .diarySheet footer{display:flex;justify-content:center;align-items:center;gap:10px;height:60px;color:#80805a}
 .diarySheet footer:before,.diarySheet footer:after{content:'';height:1px;width:32px;background:#ac915c80}
 
@@ -115,11 +120,10 @@
   .leaf p,.leaf h3{font:500 16px/1.95 Lora,Georgia,serif;white-space:pre-wrap;color:inherit;margin:6px 0 12px}
   .leaf h3{color:#38513d;font-size:19px;margin-bottom:0}
   .leaf footer{margin-top:auto;padding-top:22px;letter-spacing:1px}
-  .leaf .ruled{flex:1;margin:12px 0 0;background:repeating-linear-gradient(transparent 0 33px,#98704d50 33px 34px);font:19px/34px Georgia,serif;min-height:306px}
+  .leaf .ruled{--pitch:34px;--rule-color:#98704d50;flex:1 0 auto;margin:12px 0 0;font:19px/var(--pitch) Georgia,serif;min-height:calc(9 * var(--pitch))}
   .leaf .prompt{font-style:italic;color:#776953}
   .leaf h1,.leaf h3,.flourish{color:#494622}
   .leaf .reflectionAction{align-self:center;margin-top:14px}
-  .leaf button.ruled{display:block;text-align:left;align-content:start;padding:0;border-radius:0}
   .corner{position:absolute;bottom:13px;width:62px;height:62px;color:#725831;z-index:2;align-items:end;padding:0 7px 7px;transition:filter .2s}
   .corner.prev{left:9px;justify-content:start;background:linear-gradient(45deg,#c3aa7b,#f4e4c3 46%,#ab91636b 48%,transparent 53%);border-bottom-left-radius:7px}
   .corner.next{right:9px;justify-content:end;background:linear-gradient(-45deg,#c3aa7b,#f4e4c3 46%,#ab91636b 48%,transparent 53%);border-bottom-right-radius:7px}
@@ -148,6 +152,6 @@
   }
   [data-theme="dark"] .leaf :is(h1,h3,.flourish){color:var(--olive)}
   [data-theme="dark"] .leaf :is(.running,footer,.prompt){color:var(--quiet)}
-  [data-theme="dark"] .leaf .ruled{background:repeating-linear-gradient(transparent 0 33px,#ceb98d38 33px 34px)}
+  [data-theme="dark"] .leaf .ruled{--rule-color:#ceb98d38}
   [data-theme="dark"] .turnLayer :is(.face,.stationary){background:var(--paper)}
 }

@@ -49,8 +49,7 @@
   .hero h1,.diaryDate h1{color:var(--ink)}
   .hero p{color:#e8d4b6}
   @media(max-width:760px){
-    .hero{background:linear-gradient(#29251d 0%,#29251d 42%,#1b170e40 65%),
-      url('/library.png') right bottom/auto 65% no-repeat,#29251d}
+    .hero{--scene-bg:#29251d;--scene-tint:#1b170e40;background:var(--mobile-scene)}
   }
   .tick{border-color:#aca07c}
   .checked,.switch [aria-pressed=true],.countControls button:last-child{

@@ -1,11 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sleepMinutes,duration,activityRows,activitySeries,activitySummary,stepDetector} from '../src/activity.js'
+import {sleepMinutes,sleepStartDate,duration,activityRows,activitySeries,activitySummary,stepDetector} from '../src/activity.js'
 import {reportRange,summarize} from '../src/reportData.js'
 import {hydrate} from '../src/journal.js'
 import {snapshot,enqueue} from '../src/offline.js'
 
 const day='2026-12-28',sleep={bedtime:'23:15',wake:'06:45'}
+test('the selected date is the wake date, including across the new year',()=>{
+  assert.equal(sleepStartDate('2027-01-01','23:00','07:00'),'2026-12-31')
+  assert.equal(sleepStartDate(day,'01:00','07:00'),day)
+  assert.equal(sleepStartDate(day,'','07:00'),null)
+  assert.match(activitySummary(sleep),/last night/)
+})
 test('sleep crosses midnight or starts after midnight, and ambiguous times are rejected',()=>{
   assert.equal(sleepMinutes('23:15','06:45'),450)
   assert.equal(sleepMinutes('00:15','05:30'),315)

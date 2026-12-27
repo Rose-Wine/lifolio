@@ -1,4 +1,4 @@
-import {clock} from './data.js'
+import {clock,shift} from './data.js'
 
 const minutes=time=>Number(time.slice(0,2))*60+Number(time.slice(3))
 const valid=time=>/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
@@ -7,12 +7,16 @@ export function sleepMinutes(bedtime,wake){
   if(!valid(bedtime)||!valid(wake)||bedtime===wake)return null
   return (minutes(wake)-minutes(bedtime)+1440)%1440
 }
+export function sleepStartDate(wakeDate,bedtime,wake){
+  if(!sleepMinutes(bedtime,wake))return null
+  return bedtime>wake?shift(wakeDate,-1):wakeDate
+}
 export const duration=n=>[n>=60?Math.floor(n/60)+'h':'',n%60?n%60+'m':''].filter(Boolean).join(' ')
 export const stepLabel=n=>n.toLocaleString('en-US')+(n===1?' step':' steps')
 
 export function activitySummary(sleep,steps){
   const length=sleepMinutes(sleep?.bedtime,sleep?.wake)
-  return [length?'I slept for '+duration(length)+', from '+clock(sleep.bedtime)+' to '+clock(sleep.wake)+'.':'',
+  return [length?'I slept for '+duration(length)+', from '+clock(sleep.bedtime)+(sleep.bedtime>sleep.wake?' last night':'')+' to '+clock(sleep.wake)+'.':'',
     steps!=null?'I walked '+stepLabel(steps)+'.':''].filter(Boolean).join(' ')
 }
 

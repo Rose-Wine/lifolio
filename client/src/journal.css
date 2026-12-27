@@ -130,7 +130,15 @@ dialog label:has(>textarea)::after{content:"Enter to save · Shift + Enter for a
  .heroActions{gap:6px}
 }
 @media(max-width:760px){
- .hero{padding:23px 18px clamp(165px,46vw,270px);background:linear-gradient(#fff0d4 0%,#fff0d4 42%,transparent 60%),url('/library.png') right bottom/auto 65% no-repeat,#fff0d4}
+ .hero{
+   --scene:clamp(165px,46vw,270px);
+   --scene-bg:#fff0d4;
+   --scene-tint:transparent;
+   padding:23px 18px calc(var(--scene) + 20px);
+   --mobile-scene:linear-gradient(var(--scene-bg) calc(100% - var(--scene)),var(--scene-tint) calc(100% - var(--scene) + 60px)),
+     url('/library.png') right bottom/auto 65% no-repeat,var(--scene-bg);
+   background:var(--mobile-scene)
+ }
  .hero h1,.hero p,.heroActions{max-width:100%}
  .hero h1{font-size:28px}
  .hero p{font-size:16px}

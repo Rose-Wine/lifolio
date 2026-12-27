@@ -1,8 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Footprints,Moon,Pencil,Plus} from 'lucide-react'
 import {pretty,clock} from './data'
-import {duration,sleepMinutes,stepDetector,stepLabel} from './activity.js'
+import {duration,sleepMinutes,sleepStartDate,stepDetector,stepLabel} from './activity.js'
 import './activity.css'
+
+const shortDate=date=>pretty(date,{month:'short',day:'numeric'})
 
 export function Activity({sleep,steps,day,edit}){
   const length=sleepMinutes(sleep?.bedtime,sleep?.wake)
@@ -12,7 +14,7 @@ export function Activity({sleep,steps,day,edit}){
       {steps?<Pencil/>:<Plus/>}
     </button>
     <button onClick={()=>edit({type:'Sleep',date:day,record:sleep})}>
-      <Moon/><span><small>Sleep</small><strong>{length?duration(length):'Add sleep'}</strong>
+      <Moon/><span><small>Sleep{length&&' · Woke '+shortDate(day)}</small><strong>{length?duration(length):'Add sleep'}</strong>
       {length&&<small>{clock(sleep.bedtime)} – {clock(sleep.wake)}</small>}</span>
       {sleep?<Pencil/>:<Plus/>}
     </button>
@@ -77,18 +79,20 @@ export function ActivityEditor({item,today,commit}){
   const [wake,setWake]=useState(record?.wake||'')
   const sleep=type==='Sleep'
   const length=sleepMinutes(bed,wake)
+  const start=sleepStartDate(date,bed,wake)
   return <form onSubmit={event=>{
     event.preventDefault()
     if(sleep?!length:steps==='')return
     commit(sleep?{bedtime:bed,wake}:{steps:Number(steps)})
   }}>
-    <p>{pretty(date)}</p>
     {sleep?<>
-      <label>Fell asleep<input required type="time" value={bed} onChange={e=>setBed(e.target.value)}/></label>
-      <label>Woke up<input required type="time" value={wake} onChange={e=>setWake(e.target.value)}/></label>
-      <p aria-live="polite">{length?duration(length)+' of sleep'+(bed>wake?' · Bedtime was the previous night.':''):
-        bed&&wake?'Choose different times.':'Log sleep on the day you woke up.'}</p>
+      <p>Sleep is saved on the day you woke up, <strong>{pretty(date)}</strong>.</p>
+      <label>Woke up · {shortDate(date)}<input required type="time" value={wake} onChange={e=>setWake(e.target.value)}/></label>
+      <label>Fell asleep{start&&' · '+shortDate(start)}<input required type="time" value={bed} onChange={e=>setBed(e.target.value)}/></label>
+      <p aria-live="polite">{length?duration(length)+' of sleep · '+(start===date?'Same day':'Overnight'):
+        bed&&wake?'Choose different times.':'If bedtime is later than wake time, it counts as the night before.'}</p>
     </>:<>
+      <p>{pretty(date)}</p>
       <label>Total steps<input required type="number" inputMode="numeric" min="0" max="999999" step="1" value={steps}
         placeholder="Enter your daily total" onChange={e=>setSteps(e.target.value)}/></label>
       {date===today&&<Walk onStep={()=>setSteps(n=>String(Math.min(999999,Number(n)+1)))}/>}

@@ -44,7 +44,8 @@ header h2{margin-right:auto;font-size:28px}
 .hero p{margin:0 0 23px;font-size:16px;color:#55594c}
 .hero .primary{height:44px;gap:11px}
 .hero .primary svg:last-child{margin-left:6px}
-.grid{display:grid;grid-template-columns:1.22fr 1fr;gap:22px;margin:23px 0}
+.grid{--card-gap:22px;--card-inset:26px;display:grid;grid-template-columns:1.22fr 1fr;gap:var(--card-gap);margin:23px 0}
+.dayGrid>section:not(.dayActivity){padding-inline:var(--card-inset)}
 section,dialog{background:#fffefa;border:1px solid var(--rule);border-radius:17px;box-shadow:0 3px 9px #49361504;min-width:0;padding:24px 26px}
 .line{justify-content:space-between;flex-wrap:wrap}
 section>.line:first-child{margin-bottom:16px}
@@ -124,7 +125,7 @@ textarea{line-height:1.8;resize:vertical;margin-bottom:15px}
  :root{--side:201px}
  aside{padding-inline:10px}
  main{--gutter:24px}
- .grid{gap:15px;grid-template-columns:1.08fr 1fr}
+ .grid{--card-gap:15px;--card-inset:20px;grid-template-columns:1.08fr 1fr}
  section{padding:20px}
  h2{font-size:20px}
  .hero{background-position:60% center}
@@ -140,7 +141,7 @@ textarea{line-height:1.8;resize:vertical;margin-bottom:15px}
 @media(max-width:760px){
  main{--gutter:15px}
  .pageContent{padding-block:18px 45px}
- .grid{grid-template-columns:minmax(0,1fr);margin-top:15px}
+ .grid{--card-inset:15px;grid-template-columns:minmax(0,1fr);margin-top:15px}
  .hero{padding:24px 20px 110px;background:linear-gradient(180deg,#fff3de 3%,#fff3deb5 35%,transparent 69%),url('/hills.png') right bottom/auto 77% no-repeat,#fff3de}
  .hero h1{font-size:30px}
  .hero p{font-size:14px;margin-bottom:14px;max-width:260px}
