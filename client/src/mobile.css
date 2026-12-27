@@ -8,6 +8,10 @@
 .installGuide .dialogBody strong{font:600 15px 'DM Sans Variable',sans-serif}
 .installGuide .dialogBody small{line-height:1.5;margin:0;padding:0;border:0}
 .appTabs{display:none}
+.syncNotice{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);font-size:14px}
+.syncNotice button{margin-left:auto}
+.syncPreview{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24vh;overflow:auto}
+.profileDrop{max-height:calc(100dvh - 95px);overflow-y:auto}
 @media(display-mode:standalone){
   .installApp{display:none}
   .access{padding-block:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom))}

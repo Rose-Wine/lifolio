@@ -9,7 +9,8 @@ import {Expenses} from './Expenses'
 import {TaskLinks,LinkSummary} from './TaskLinks.jsx'
 import {changeTask,clearLinks} from './taskLinks.js'
 import {isPlan} from './planner.js'
-import {openJournal,persist} from './journal.js'
+import {useOffline} from './useOffline'
+import {Cloud,CloudOff} from 'lucide-react'
 import {Belongings,ItemEditor} from './Belongings'
 import {updateRecord} from './inventory'
 import {createRoot} from 'react-dom/client'
@@ -75,7 +76,7 @@ function Modal({title,close,children}){
   </dialog>
 }
 
-function ProfileMenu({name,photo,email,settings,profile,logout}){
+function ProfileMenu({name,photo,email,settings,profile,logout,lockJournal,offline,enabled}){
   const [open,setOpen]=useState(false)
   const wrap=useRef(null)
   const toggle=useRef(null)
@@ -99,13 +100,15 @@ function ProfileMenu({name,photo,email,settings,profile,logout}){
       <button onClick={()=>{setOpen(false);profile()}}><UserRound size={16}/>View profile</button>
       <button onClick={()=>{setOpen(false);settings()}}><Settings size={16}/>Profile settings</button>
       <ThemeButton/>
+      <button onClick={()=>{setOpen(false);offline()}}><CloudOff size={16}/>Offline access{enabled?' · On':''}</button>
       <InstallButton/>
+      <button onClick={lockJournal}><BookOpen size={16}/>Lock journal</button>
       <button onClick={logout}><LogOut size={16}/>Log out</button>
     </div>}
   </div>
 }
 
-function App({user,logout,saveProfile}){
+function App({user,logout,saveProfile,lockJournal}){
   const [today,setToday]=useState(()=>key())
   useEffect(()=>{
     const refresh=()=>setToday(key())
@@ -118,6 +121,7 @@ function App({user,logout,saveProfile}){
   const [busy,setBusy]=useState(false)
   const [problem,setProblem]=useState('')
   const locked=useRef(false)
+  const device=useOffline(user,today,setJournal,setReady,setProblem)
   const db={...journal,...user}
   const [route,setRoute]=useState(location.hash)
   const [modal,setModal]=useState(null)
@@ -140,21 +144,18 @@ function App({user,logout,saveProfile}){
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[])
-  useEffect(()=>{
-    let active=true
-    openJournal(user.id,today).then(next=>{
-      if(active){setJournal(next);setReady(true)}
-    }).catch(error=>{if(active)setProblem(error.message)})
-    return ()=>{active=false}
-  },[user.id])
   async function save(patch,files){
     if(locked.current)return false
     locked.current=true
     setBusy(true)
     setProblem('')
     try{
-      const next=await persist(user.id,journal,patch,files)
-      setJournal({...next,importWarning:journal.importWarning})
+      await device.save(journal,patch,files)
+      if(patch.reflections)setDrafts(prev=>{
+        const next={...prev}
+        delete next[modal.date]
+        return next
+      })
       close()
       return true
     }catch(error){setProblem(error.message);return false}
@@ -174,6 +175,20 @@ function App({user,logout,saveProfile}){
   const edit=r=>{setProblem('');setModal(isPlan(r)&&!r.id?{...r,draftId:crypto.randomUUID()}:r)}
   const add=(type,date=day)=>edit({type,date:type==='Life event'&&date>today?today:date})
   const close=()=>setModal(null)
+  async function deviceAction(action){
+    if(locked.current)return
+    locked.current=true
+    setBusy(true)
+    setProblem('')
+    try{await action();close()}
+    catch(error){setProblem(error.message)}
+    finally{locked.current=false;setBusy(false)}
+  }
+  const signOut=()=>deviceAction(async()=>{
+    if(!navigator.onLine)throw new Error('Reconnect before signing out.')
+    if(device.enabled)await device.disable()
+    await logout()
+  })
   function update(record,remove=false,files){
     if(isPlan(record)){
       const {draftId,...row}=record
@@ -294,7 +309,7 @@ function App({user,logout,saveProfile}){
       </div>
     })}
   </div><p className="legend"><Plus size={16}/> Add event · Select a date to open its diary. <i/> Activity <BookOpen size={16}/> Reflection</p></section>
-  const diary=<Journal todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
+  const diary=<Journal dateNav={nav()} todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
   const reports=<React.Suspense fallback={<p>Loading reports…</p>}>
     <Reports db={db} day={day} today={today} go={date=>go('Reports',date)} calendar={date=>go('Calendar',date)} edit={edit}/>
   </React.Suspense>
@@ -349,7 +364,8 @@ function App({user,logout,saveProfile}){
         <button className="outline search" onClick={()=>go('Search')} aria-label="Search"><Search size={17}/><span>Search</span></button>
         {page==='My diary'&&dayLink}
         <button aria-label="Quick add" title="Quick add" className={page==='My diary'?'mobile quickAdd':'primary quickAdd'} onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>
-        <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')} logout={logout}/>
+        <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')}
+          logout={signOut} lockJournal={lockJournal} enabled={device.enabled} offline={()=>edit({type:'Offline access'})}/>
       </header>
       <div className="pageContent">
         {mottoButton}
@@ -358,6 +374,10 @@ function App({user,logout,saveProfile}){
           {page==='My diary'&&dayLink}
         </div>
         {!modal&&issue}
+        {device.status&&<div className="syncNotice" role="status">
+          <Cloud size={16}/>{device.status}
+          <button className="link" onClick={()=>edit({type:'Offline access'})}>{device.review?'Review':'Details'}</button>
+        </div>}
         {journal.importWarning&&<p role="alert">{journal.importWarning} <button className="link" onClick={()=>location.reload()}>Retry import</button></p>}
         {page==='My Journey'?<Journey rows={rows} edit={edit} add={add} tab={journeyTab} setTab={setJourneyTab} today={today} update={update}/>:views[page]}
       </div>
@@ -376,7 +396,8 @@ function App({user,logout,saveProfile}){
       {issue}
       {busy&&<small role="status">Saving…</small>}
       <div inert={busy}>
-      {modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
+      {modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
+      modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
       modal.type==='Memory'&&modal.id==null?<><p>{pretty(modal.date)}</p><MomentInput date={modal.date} update={update}/></>:
       modal.type==='Personal reflection'?<Reflection included={!!db.timelineReflections?.[modal.date]} value={db.reflections[modal.date]} text={drafts[modal.date]??db.reflections[modal.date]??''} setText={text=>setDrafts({...drafts,[modal.date]:text})} save={(text,include)=>save({reflections:{...db.reflections,[modal.date]:text},timelineReflections:{...db.timelineReflections,[modal.date]:include}})}/>:
       modal.type==='Monthly goal'?<GoalEditor item={modal} save={saveGoal}/>:
@@ -407,17 +428,25 @@ function GoalEditor({item,save}){
 }
 
 function Journal(props){
+  const [desktop,setDesktop]=useState(()=>window.matchMedia('(min-width: 971px)').matches)
+  useEffect(()=>{
+    const screen=window.matchMedia('(min-width: 971px)')
+    const resize=()=>setDesktop(screen.matches)
+    screen.addEventListener('change',resize)
+    return ()=>screen.removeEventListener('change',resize)
+  },[])
   const previous=useRef(props)
   const [old,setOld]=useState(null)
   React.useLayoutEffect(()=>{
     const last=previous.current
     if(last.day===props.day||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
     setOld(last)
-    const timer=setTimeout(()=>setOld(null),580)
+    const timer=setTimeout(()=>setOld(null),desktop?720:580)
     return ()=>clearTimeout(timer)
   },[props.day])
   React.useLayoutEffect(()=>{previous.current=props})
   const forward=old?.day<props.day
+  if(desktop)return <>{props.dateNav}<DesktopBook entry={props} old={old} forward={forward}/></>
   return <article className="notebook" aria-label="Diary entry">
     <div className="binderRings" aria-hidden="true">
       {[0,1].map(group=><div key={group}>{Array.from({length:5},(_,i)=><i key={i}/>)}</div>)}
@@ -431,12 +460,31 @@ function Journal(props){
   </article>
 }
 
-function DiarySheet({day,today,tasks,events,expenses,belongings,memories,keepsakes,reflection,openReflection,turn,todayPage}){
+function DiarySummary({day,today,tasks,events,expenses,belongings,memories,keepsakes}){
   const join=items=>new Intl.ListFormat('en').format(items)
   const taskText=(status,intro)=>{
     const names=tasks.filter(r=>r.status===status).map(r=>'“'+r.title+'”')
     return names.length?intro+join(names)+'. ':''
   }
+  return <>
+    {!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
+    {!!tasks.length&&<p>{taskText('Completed','I finished ')}{taskText('Postponed','I saved these for another day — ')}{taskText('Pending',day>today?'I’m planning on ':day===today?'Still on my list — ':'Left on my list — ')}</p>}
+    {!!events.length&&<p>{events.map(r=>{
+      const time=r.time?' at '+clock(r.time):''
+      if(r.status==='Attended')return 'I went to '+r.title+time+'. '
+      if(r.status==='Missed')return 'I missed '+r.title+time+'. '
+      if(r.status==='Cancelled')return r.title+time+' was cancelled. '
+      return (day<today?'I had ':'I have ')+r.title+' on my calendar'+time+'. '
+    })}</p>}
+    {!!expenses.length&&<p>I spent {money(total(expenses))} in all — {join(expenses.map(r=>r.title+' ('+money(r.amount)+')'))}.</p>}
+    {belongings.filter(r=>!expenses.some(e=>e.belongingId===r.id)).map(r=><p key={r.id}>{r.acquisition==='Purchased'?'I bought ':r.acquisition==='Gift'?'I received a gift — ':'I got '}{r.title}{r.giver?' from '+r.giver:''}.</p>)}
+    {keepsakes.map(r=><p key={r.id}>{r.type==='Achievement'?'A moment I want to remember — ':r.completed?'I reached a milestone — ':'My target for this day — '}<em>{r.title}</em>. {r.notes}</p>)}
+    {!!memories.length&&<h3>Little Moments</h3>}
+    {memories.map(r=><p key={r.id}>{r.title}{r.notes&&<><br/>{r.notes}</>}</p>)}
+  </>
+}
+
+function DiarySheet({day,today,reflection,openReflection,turn,todayPage,...summary}){
   return <div className="diarySheet">
     <div className="diaryDate">
       <div aria-live="polite">
@@ -451,20 +499,7 @@ function DiarySheet({day,today,tasks,events,expenses,belongings,memories,keepsak
     </div>
     <div className="diaryLines">
       <h2><BookOpen/>My day</h2>
-      {!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
-      {!!tasks.length&&<p>{taskText('Completed','I finished ')}{taskText('Postponed','I saved these for another day — ')}{taskText('Pending',day>today?'I’m planning on ':day===today?'Still on my list — ':'Left on my list — ')}</p>}
-      {!!events.length&&<p>{events.map(r=>{
-        const time=r.time?' at '+clock(r.time):''
-        if(r.status==='Attended')return 'I went to '+r.title+time+'. '
-        if(r.status==='Missed')return 'I missed '+r.title+time+'. '
-        if(r.status==='Cancelled')return r.title+time+' was cancelled. '
-        return (day<today?'I had ':'I have ')+r.title+' on my calendar'+time+'. '
-      })}</p>}
-      {!!expenses.length&&<p>I spent {money(total(expenses))} in all — {join(expenses.map(r=>r.title+' ('+money(r.amount)+')'))}.</p>}
-      {belongings.filter(r=>!expenses.some(e=>e.belongingId===r.id)).map(r=><p key={r.id}>{r.acquisition==='Purchased'?'I bought ':r.acquisition==='Gift'?'I received a gift — ':'I got '}{r.title}{r.giver?' from '+r.giver:''}.</p>)}
-      {keepsakes.map(r=><p key={r.id}>{r.type==='Achievement'?'A moment I want to remember — ':r.completed?'I reached a milestone — ':'My target for this day — '}<em>{r.title}</em>. {r.notes}</p>)}
-      {!!memories.length&&<h3>Little Moments</h3>}
-      {memories.map(r=><p key={r.id}>{r.title}{r.notes&&<><br/>{r.notes}</>}</p>)}
+      <DiarySummary {...summary} day={day} today={today}/>
       <div className="reflectionHeading">
         <h2><Feather/>Personal reflection</h2>
         <button aria-label={reflection?.trim()?'Edit reflection':'Write reflection'} onClick={openReflection}>
@@ -478,11 +513,75 @@ function DiarySheet({day,today,tasks,events,expenses,belongings,memories,keepsak
   </div>
 }
 
+function DesktopBook({entry:props,old,forward}){
+  const current=journalPages(props)
+  const prior=old&&journalPages(old)
+  return <article className="book" aria-label="Diary entry">
+    {current[0]}{current[1]}
+    {old&&<div key={props.day} inert aria-hidden="true" className={'turnLayer '+(forward?'forward':'backward')}>
+      <div className="stationary">{prior[forward?0:1]}</div>
+      <div className="sheet">
+        <div className="face front">{prior[forward?1:0]}</div>
+        <div className="face back">{current[forward?0:1]}</div>
+      </div>
+    </div>}
+    <button className="corner prev" aria-label="Previous day" onClick={()=>props.turn(-1)}><ChevronLeft/></button>
+    <button className="corner next" aria-label="Next day" onClick={()=>props.turn(1)}><ChevronRight/></button>
+  </article>
+}
+
+function journalPages(props){
+  const {day,reflection,openReflection}=props
+  return [
+    <div className="leaf leftPage">
+      <div className="running">{pretty(day,{weekday:'long'})}</div>
+      <h1>{pretty(day,{month:'long',day:'numeric',year:'numeric'})}</h1>
+      <div className="flourish"><Leaf/></div>
+      <DiarySummary {...props}/>
+      <footer>— &nbsp; {Number(day.slice(-2))*2-1} &nbsp; —</footer>
+    </div>,
+    <div className="leaf rightPage">
+      <div className="running"><Feather/> Personal reflection</div>
+      <button className="link reflectionAction" onClick={openReflection}><PenLine size={16}/>{reflection?.trim()?'Edit':'Write'} reflection</button>
+      {reflection?.trim()?<p className="ruled">{reflection}</p>:
+        <button className="ruled prompt" onClick={openReflection}>How did I feel today? What helped me understand why?</button>}
+      <footer>— &nbsp; {Number(day.slice(-2))*2} &nbsp; —</footer>
+    </div>
+  ]
+}
+
+function OfflinePanel({device,journal,run}){
+  const {review,enabled,pending}=device
+  if(review)return <>
+    <p role="alert">{device.reason.startsWith('This record changed')?'These entries changed on another device.':device.reason}</p>
+    <p>Choose which version to keep for these entries and their linked changes. Other edits stay queued.</p>
+    {[['This device',review.mine],['Online',review.cloud]].map(([name,rows])=><div key={name}>
+      <h3>{name}</h3>
+      <div className="syncPreview">{rows.length?rows.map(({type,id,version,...fields})=>
+        <p key={type+id}><strong>{type} · {fields.date||fields.month||id}</strong><br/>
+          {Object.entries(fields).filter(([,value])=>value!=null&&value!==''&&typeof value!=='object')
+            .map(([key,value])=>key+' · '+String(value)).join('\n')}</p>):'No entry'}</div>
+    </div>)}
+    <div className="line">{[true,false].map(mine=><button key={String(mine)} className="outline" onClick={()=>{
+      if(confirm(mine?'Replace the online version with your device’s edits?':'Discard these device edits and use the online version?'))
+        run(()=>device.resolve(mine))
+    }}>{mine?'Keep device edits':'Use online version'}</button>)}</div>
+  </>
+  return <>
+    <p>{enabled?'Offline access is on.':'Only enable this on a device you trust.'} Anyone who can open Lifolio on this device can read the local copy of your journal, including reflections and expenses.</p>
+    <p>Save tasks and reflections as usual. Lifolio syncs saved edits when you reconnect with the app open or next open it online. Attachments and profile changes need internet.</p>
+    <p>Signing out or turning this off removes the local copy. Clearing browser data before sync will lose pending edits.</p>
+    {pending>0?<><p>{pending} pending {pending===1?'save':'saves'}</p>
+      <button className="primary" disabled={!navigator.onLine} onClick={device.sync}>Sync now</button></>:
+      <button className="primary" onClick={()=>run(enabled?device.disable:()=>device.enable(journal))}>{enabled?'Turn off offline access':'Enable on this device'}</button>}
+  </>
+}
+
 function Reflection({value,save,text,setText,included}){
   const [include,setInclude]=useState(included)
   return <form onSubmit={e=>{e.preventDefault();save(text,include)}}>
     <p>How did I feel today? What did I learn about myself?</p>
-    <label>Personal reflection<textarea autoFocus aria-label="Personal reflection" rows={10} placeholder="I noticed that…" value={text} onChange={e=>setText(e.target.value)} /></label>
+    <label>Personal reflection<textarea autoFocus aria-label="Personal reflection" rows={10} maxLength={500000} placeholder="I noticed that…" value={text} onChange={e=>setText(e.target.value)} /></label>
     <label className="important"><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>Show on my profile timeline</label>
     <div className="line"><button type="submit" className="primary">Save reflection</button><small>{value===text&&included===include?'Saved':text||value||included!==include?'Unsaved changes':''}</small></div></form>
 }

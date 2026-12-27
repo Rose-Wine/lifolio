@@ -22,7 +22,21 @@ export const profile = z.strictObject({
   interests: z.string().trim().max(200)
 })
 
+
+const box=z.string().min(40).max(24000).base64()
+export const vaultSetup=z.strictObject({
+  format:z.literal(1),salt:z.string().length(24).base64(),
+  wrapped:box.length(100),backup:box.length(100)
+})
+export const protectedProfile=profile.extend({
+  privateProfile:box,motto:z.literal(''),bio:z.literal(''),occupation:z.literal(''),
+  location:z.literal(''),interests:z.literal('')
+})
 const schema = new mongoose.Schema({
+  loginVersion: Number,
+  recoveryHash: {type:String,select:false},
+  vault: mongoose.Schema.Types.Mixed,
+  privateProfile: String,
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
   passwordHash: { type: String, required: true, select: false },
   sessions: { type: [String], select: false, default: [] },
@@ -38,6 +52,7 @@ const schema = new mongoose.Schema({
 export const User = mongoose.model('User', schema)
 
 export function publicProfile(user) {
-  return { id: user.id, email: user.email,
+  return { id: user.id, email: user.email, ...(user.loginVersion?{loginVersion:user.loginVersion}:{}),
+    ...(user.vault?{vault:user.vault,privateProfile:user.privateProfile}:{}),
     ...Object.fromEntries(Object.keys(profile.shape).map(key => [key, user[key]])) }
 }

@@ -1,3 +1,4 @@
+import {createVault,activateKey,protectProfile} from '../../client/src/vault.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
@@ -67,13 +68,17 @@ test('Atlas journal, files, atomic purchases, task credits, stale edits and acco
       }
     }finally{await mongoose.disconnect()}
   })
+  const credentials=new Map()
   async function register(){
     const email='journal-test-'+randomUUID()+'@example.invalid'
     emails.push(email)
+    const credential=crypto.getRandomValues(new Uint8Array(32))
+    const password=Buffer.from(credential).toString('base64')
     const response=await http(base+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json','X-Lifolio':'1'},
-      body:JSON.stringify({name:'Journal test',email,password:randomUUID()})})
+      body:JSON.stringify({name:'Journal test',email,password,remember:false})})
     assert.equal(response.status,201)
     const {user}=await response.json()
+    credentials.set(user.id,password)
     cookies.set(user.id,response.headers.get('set-cookie').split(';')[0])
     return user.id
   }
@@ -82,6 +87,16 @@ test('Atlas journal, files, atomic purchases, task credits, stale edits and acco
   t.mock.method(globalThis,'fetch',(path,options)=>http(base+path,{...options,headers:{
     ...options.headers,cookie:cookies.get(options.headers['X-Account'])
   }}))
+  const keys=new Map()
+  for(const id of [a,b]){
+    const {key,vault}=await createVault(id,randomUUID())
+    keys.set(id,key)
+    const profile=await protectProfile(id,{name:'Journal test'},key)
+    const setup=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json','X-Lifolio':'1','X-Account':id},
+      body:JSON.stringify({vault,profile,credential:credentials.get(id),proof:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64')})})
+    assert.equal(setup.status,200)
+  }
+  activateKey(a,keys.get(a))
   const before=await openJournal(a,date)
   assert.equal(before.rows.length,0)
   const fileKey=randomUUID()
@@ -106,10 +121,12 @@ test('Atlas journal, files, atomic purchases, task credits, stale edits and acco
   assert.equal(db.rows.filter(r=>r.type==='Expense').length,1)
   assert.equal(db.rows.find(r=>r.type==='Milestone').progress,1)
   assert.equal(await (await readAttachment(a,fileKey)).text(),await file.text())
+  activateKey(b,keys.get(b))
   const other=await openJournal(b,date)
   assert.deepEqual(other,hydrate([]))
   await assert.rejects(readAttachment(b,fileKey),/not found/)
   await assert.rejects(persist(b,other,{rows:[{...task,id:randomUUID()}]}),/goal or milestone/)
+  activateKey(a,keys.get(a))
   const expense=db.rows.find(r=>r.type==='Expense')
   const changed={...expense,amount:600000}
   await assert.rejects(persist(a,db,{rows:db.rows.map(r=>r===expense?changed:r),targets:{[month]:1}}),/purchase price/)

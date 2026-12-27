@@ -32,3 +32,8 @@
   .journalCover>svg,.journalCover>div:last-child{display:none}
   .accessForm{margin:30px 24px}
 }
+
+.accessForm .rememberDevice{display:flex;align-items:center;gap:9px;font-size:14px;margin:6px 0 14px;cursor:pointer}
+.accessForm .rememberDevice input{margin:0;width:18px;height:18px;accent-color:var(--olive)}
+.accessSwitch div{margin-top:12px}
+.accessForm .backupCode{display:block;overflow-wrap:anywhere;font-size:16px;user-select:all;line-height:1.6;padding:12px;border:1px solid currentColor;border-radius:6px}

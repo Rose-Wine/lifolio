@@ -1,6 +1,7 @@
+import {protect,reveal,journalKey} from './vault.js'
 import {isPlan,mergePlanner} from './planner.js'
 
-const identity=row=>row.type+':'+row.id
+export const identity=row=>row.type+':'+row.id
 const index=rows=>new Map(rows.map(row=>[identity(row),row]))
 const headers=account=>({'X-Lifolio':'1','X-Account':account})
 
@@ -14,11 +15,44 @@ async function api(account,path='',body){
   if(response?.status===204)return
   if(response?.ok&&path)return response.blob()
   const result=response&&await response.json().catch(()=>null)
-  if(!response?.ok||!result)throw new Error(result?.error||'Could not reach your journal. Reload to check your changes.')
+  if(!response?.ok||!result)throw Object.assign(new Error(result?.error||'Could not reach your journal. Reload to check your changes.'),{status:response?.status||0})
   return result
 }
 
 export const readAttachment=(account,id)=>api(account,'/files/'+id)
+export async function sendChanges(account,changes){
+  journalKey(account)
+  const encrypted=await Promise.all(changes.map(async change=>({...change,
+    value:change.value&&await protect(account,change.type,change.value)})))
+  const saved=await api(account,'',encrypted)
+  return Promise.all(saved.map(row=>row&&reveal(account,row)))
+}
+
+export async function fetchRows(account){
+  journalKey(account)
+  const rows=await api(account)
+  const result=[]
+  let batch=[],size=0
+  async function flush(){
+    if(batch.length)result.push(...await sendChanges(account,batch))
+    batch=[]
+    size=0
+  }
+  // Existing entries are converted on the user's device. Each batch can resume after interruption.
+  for(const row of rows){
+    if(row.sealed){
+      result.push(await reveal(account,row))
+      continue
+    }
+    const {type,version,...value}=row
+    const length=JSON.stringify(value).length
+    if(size+length>1000000||batch.length>=250)await flush()
+    batch.push({type,id:row.id,version,value})
+    size+=length
+  }
+  await flush()
+  return result
+}
 
 function legacyFile(account,id){
   return new Promise((resolve,reject)=>{
@@ -52,7 +86,7 @@ export function hydrate(records){
   return state
 }
 
-function flatten(state){
+export function flatten(state){
   const rows=[...state.rows,...(state.goals||[])]
   for(const [id,amount] of Object.entries(state.targets||{}))rows.push({type:'Budget',id,amount})
   for(const [id,text] of Object.entries(state.reflections||{}))
@@ -84,7 +118,7 @@ export async function persist(account,before,patch,files=new Map()){
     if(file.size>10*1024*1024)throw new Error('Choose an attachment of 10 MB or less.')
     await api(account,'/files/'+id,file)
   }
-  const saved=await api(account,'',changes)
+  const saved=await sendChanges(account,changes)
   const versions=index(saved.filter(Boolean))
   return hydrate(flatten(next).map(row=>versions.get(identity(row))??{...row,version:before.versions[identity(row)]}))
 }
@@ -108,7 +142,7 @@ export function importRows(remote,local,today){
 }
 
 export async function openJournal(account,today){
-  const remote=hydrate(await api(account))
+  const remote=hydrate(await fetchRows(account))
   const key='lifolio.journal.'+account
   let source
   try{
@@ -130,6 +164,7 @@ export async function openJournal(account,today){
     }
     const result=await persist(account,remote,next,files)
     localStorage.setItem(key+'.imported','yes')
+    localStorage.removeItem(key)
     return result
   }catch(error){
     return {...remote,importWarning:'Browser import incomplete. Your originals are still in this browser. '+error.message}

@@ -1,8 +1,12 @@
+import {PrivateJournal} from './PrivateJournal'
+import {signIn} from './signIn.js'
+import {forget} from './remember.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, Eye, EyeOff, Sprout } from 'lucide-react'
 import './auth.css'
 import { ThemeButton } from './ThemeButton'
 import { InstallButton } from './Install'
+import {lockOffline,offlineUser,trustedAccount} from './offline'
 
 async function request(path, body, account) {
   const response = await fetch('/api/auth/' + path, {
@@ -37,8 +41,15 @@ function Cover() {
   </div>
 }
 
+function Remember(){
+  return <label className="rememberDevice"><input type="checkbox" name="remember"/>Remember this device for 30 days</label>
+}
+
 function AccessForm({ enter, notice }) {
-  const [register, setRegister] = useState(false)
+  const [mode,setMode]=useState('login')
+  const [legacy,setLegacy]=useState(false)
+  const register=mode==='register',recover=mode==='recover'
+  function change(value){setMode(value);setLegacy(false);setError('');setVisible(false)}
   const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(notice)
@@ -49,33 +60,42 @@ function AccessForm({ enter, notice }) {
     setBusy(true)
     setError('')
     try {
-      enter(await request(register ? 'register' : 'login', fields))
+      if(recover&&fields.password!==fields.confirm)throw new Error('Passwords do not match.')
+      const result=await signIn(request,mode,fields,!!fields.remember,legacy)
+      enter(result.user,result)
     } catch (err) {
-      setError(err.message)
+      if(mode==='login'&&err.status===409){
+        setLegacy(true)
+        setError('One-time upgrade for older accounts. Continue to verify your password with the original login server over HTTPS. Future logins send a separate credential.')
+      }else setError(err.message)
       setBusy(false)
     }
   }
   return <form onSubmit={submit} className="accessForm">
-    <div className="accessHeading"><h1>{register ? 'Create an account' : 'Welcome back'}</h1><ThemeButton compact/></div>
-    <p>{register ? 'Start your personal journal.' : 'Log in to open your journal.'}</p>
-    <fieldset disabled={busy} key={String(register)}>
+    <div className="accessHeading"><h1>{recover?'Recover your account':register ? 'Create an account' : 'Welcome back'}</h1><ThemeButton compact/></div>
+    <p>{recover?'Paste your saved recovery key and choose a new password.':register ? 'Start your personal journal.' : 'Log in to open your journal.'}</p>
+    <fieldset disabled={busy} key={mode}>
       {register && <label>Display name<input required name="name" autoComplete="nickname" maxLength={24} pattern=".*\S.*"/></label>}
-      <label>Email<input required name="email" type="email" autoComplete="username" maxLength={254}/></label>
-      <label htmlFor="password">Password</label>
+      <label>Email<input onChange={()=>setLegacy(false)} required name="email" type="email" autoComplete="username" maxLength={254}/></label>
+      {recover&&<label>Recovery key<input required name="recovery" type="password" autoComplete="off"/></label>}
+      <label htmlFor="password">{recover?'New password':'Password'}</label>
       <div className="passwordField">
         <input required id="password" name="password" type={visible ? 'text' : 'password'}
-          autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 15 : 1} maxLength={256}/>
+          autoComplete={register||recover ? 'new-password' : 'current-password'} minLength={register||recover ? 15 : 1} maxLength={256}/>
         <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={()=>setVisible(!visible)}>
           {visible ? <EyeOff/> : <Eye/>}
         </button>
       </div>
+      {recover&&<label>Confirm new password<input required type="password" name="confirm" autoComplete="new-password"/></label>}
+      <Remember/>
       {register && <small>Use at least 15 characters. A few words work well.</small>}
       {error && <p role="alert">{error}</p>}
-      <button className="primary">{busy ? 'Please wait…' : register ? 'Create account' : 'Log in'}<ArrowRight size={17}/></button>
-      <div className="accessSwitch">{register ? 'Already have an account?' : 'New to Lifolio?'}{' '}
-        <button type="button" onClick={()=>{setRegister(!register);setError('');setVisible(false)}}>
-          {register ? 'Log in' : 'Create account'}
+      <button className="primary">{busy ? 'Please wait…' : recover?'Reset password':legacy?'Upgrade and log in':register ? 'Create account' : 'Log in'}<ArrowRight size={17}/></button>
+      <div className="accessSwitch">{register||recover ? 'Already have an account?' : 'New to Lifolio?'}{' '}
+        <button type="button" onClick={()=>change(register||recover?'login':'register')}>
+          {register||recover ? 'Log in' : 'Create account'}
         </button>
+        {mode==='login'&&<div><button type="button" onClick={()=>change('recover')}>Forgot password?</button></div>}
       </div>
     </fieldset>
     <InstallButton/>
@@ -86,34 +106,49 @@ export function Auth({ journal: Journal }) {
   const [user, setUser] = useState()
   const [notice, setNotice] = useState('')
   const channel = useRef(null)
+  const seed=useRef(null)
   const version = useRef(0)
   useEffect(()=>{
     if ('BroadcastChannel' in window) channel.current = new BroadcastChannel('lifolio.auth')
     const check = async () => {
       const current = ++version.current
       try {
+        if(!navigator.onLine)throw new Error('Reconnect to sign in, or enable offline access on this device while online.')
         const account = await request('me')
-        if (current === version.current) setUser(account)
+        if (current === version.current) {
+          if(trustedAccount()!==account.id)lockOffline()
+          setUser(account)
+        }
       } catch (error) {
         if (current !== version.current) return
-        if (error.status === 401) setUser(null)
-        else setUser(previous => previous === undefined ? null : previous)
+        if (error.status === 401) {seed.current=null;lockOffline();setUser(null)}
+        else {
+          const cached=await offlineUser().catch(()=>null)
+          if(current!==version.current)return
+          setUser(previous => previous === undefined ? cached : previous)
+        }
         setNotice(error.status === 401 ? '' : error.message)
       }
     }
-    if (channel.current) channel.current.onmessage = () => {setUser(undefined);check()}
+    if (channel.current) channel.current.onmessage = () => {seed.current=null;setUser(undefined);check()}
     check()
     const timer = setInterval(check, 5 * 60 * 1000)
     window.addEventListener('focus', check)
+    window.addEventListener('online', check)
+    window.addEventListener('lifolio:expired',check)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', check)
+      window.removeEventListener('online', check)
+      window.removeEventListener('lifolio:expired',check)
       channel.current?.close()
     }
   }, [])
 
-  function switchAccount(account) {
+  function switchAccount(account,initial=null) {
+    seed.current=initial
     version.current++
+    lockOffline()
     location.hash = 'my-day'
     setNotice('')
     setUser(account)
@@ -121,6 +156,7 @@ export function Auth({ journal: Journal }) {
   }
   async function logout() {
     try {
+      await forget().catch(()=>{})
       await request('logout', {})
       switchAccount(null)
     } catch (error) {
@@ -136,7 +172,7 @@ export function Auth({ journal: Journal }) {
       throw error
     }
   }
-  if (user) return <Journal key={user.id} user={user} logout={logout} saveProfile={saveProfile}/>
+  if (user) return <PrivateJournal Remember={Remember} initial={seed} Cover={Cover} Journal={Journal} refresh={account=>setUser(old=>old?.id===account.id?account:old)} key={user.id} user={user} logout={logout} saveProfile={saveProfile}/>
   return <div className="access">
     <div className="accessBook">
       <Cover/>
