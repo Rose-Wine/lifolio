@@ -1,0 +1,87 @@
+name: Lifolio Android
+on:
+  push:
+    branches: [main]
+    paths: ['client/**', 'android/**', '.github/workflows/android.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifolio-android-publish
+  cancel-in-progress: false
+
+jobs:
+  client:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'android-v') && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix client
+      - run: node --test client/tests/*.test.js
+      - run: npm run build --prefix client
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interface
+          path: client/dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  android:
+    needs: client
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Only sign the current main commit
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Release must point to current main' }
+      - uses: actions/download-artifact@v4
+        with:
+          name: interface
+          path: client/dist
+      - name: Prepare Android SDK
+        shell: pwsh
+        run: |
+          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build, sign and test
+        shell: pwsh
+        env:
+          KEYSTORE: ${{ secrets.LIFOLIO_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.LIFOLIO_KEYSTORE_PASSWORD }}
+        run: |
+          if (!$env:KEYSTORE -or !$env:PASSWORD) { throw 'Configure the Lifolio signing secrets before publishing' }
+          $out = New-Item -ItemType Directory -Force android/build
+          [IO.File]::WriteAllBytes("$out/lifolio-test.jks", [Convert]::FromBase64String($env:KEYSTORE))
+          [IO.File]::WriteAllText("$out/signing.pass", $env:PASSWORD)
+          ./android/build.ps1 -Sdk $env:ANDROID_HOME -Jdk $env:JAVA_HOME_17_X64 -Revision $env:GITHUB_RUN_NUMBER -PrebuiltClient
+      - name: Publish verified files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RELEASE_TAG) {
+            gh release upload $env:RELEASE_TAG android/build/Lifolio.apk android/build/update.txt --clobber
+          }
+          $tags = gh release list --limit 100 --json tagName | ConvertFrom-Json
+          if ('android-updates' -notin $tags.tagName) {
+            gh release create android-updates --target $env:GITHUB_SHA --prerelease --title "Lifolio for Android" --notes "Install Lifolio.apk on Android 14 or newer. The app checks this channel for signed interface and Android updates."
+          }
+          gh release upload android-updates android/build/Lifolio.apk --clobber
+          gh release upload android-updates android/build/update.txt --clobber
