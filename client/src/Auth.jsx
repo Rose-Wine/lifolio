@@ -103,6 +103,7 @@ function AccessForm({ enter, notice }) {
 }
 
 export function Auth({ journal: Journal }) {
+  useEffect(()=>{window.LifolioUpdates?.rendered()},[])
   const [user, setUser] = useState()
   const [notice, setNotice] = useState('')
   const channel = useRef(null)

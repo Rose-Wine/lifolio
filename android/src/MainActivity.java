@@ -17,6 +17,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://lifolio.onrender.com";
     private WebView web;
+    private Updates updates;
     private ValueCallback<Uri[]> chooser;
     private String pending;
     private LocalDate start;
@@ -26,6 +27,7 @@ public final class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xff394833);
         web = new WebView(this);
+        updates = new Updates(this);
         frame.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(frame);
         if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -39,6 +41,7 @@ public final class MainActivity extends Activity {
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -64,9 +67,10 @@ public final class MainActivity extends Activity {
                     if(path.equals("/"))path="/index.html";
                     if(path.matches("/(assets/)?[a-zA-Z0-9_.-]+")){
                         try {
-                            InputStream file=getAssets().open(path.substring(1));
+                            InputStream file=updates.open(path.substring(1));
                             String mime=URLConnectionType.forPath(path);
                             Map<String,String> headers=new HashMap<>();
+                            headers.put("Cache-Control","no-store");
                             headers.put("Content-Security-Policy","default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
                             headers.put("X-Content-Type-Options","nosniff");
                             return new WebResourceResponse(mime,null,200,"OK",headers,file);
@@ -77,7 +81,8 @@ public final class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new StepsBridge(),"LifolioSteps");
-        web.loadUrl(ORIGIN+"/");
+        web.addJavascriptInterface(updates,"LifolioUpdates");
+        updates.start(()->web.loadUrl(ORIGIN+"/"));
     }
 
     private static boolean local(Uri uri){
@@ -116,7 +121,12 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){
         super.onResume();
         web.onResume();
+        updates.check();
         web.evaluateJavascript("window.dispatchEvent(new Event('lifolio:resume'))",null);
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused && updates!=null)updates.check();
     }
     @Override protected void onPause(){
         web.onPause();
@@ -125,6 +135,8 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){
         web.removeJavascriptInterface("LifolioSteps");
+        web.removeJavascriptInterface("LifolioUpdates");
+        updates.close();
         ((ViewGroup)web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();
