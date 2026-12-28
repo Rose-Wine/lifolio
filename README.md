@@ -1,16 +1,44 @@
 # Lifolio
-### A Journal of Your Life Journey
-[Visit Lifolio — Live Website](https://lifolio.onrender.com)
 
-> Your life, recorded one day at a time.
+**[Open Lifolio on the web](https://lifolio.onrender.com/)** · **[Download the Android app (.apk)](https://github.com/Rose-Wine/lifolio/releases/download/android-updates/Lifolio.apk)** · [Android releases](https://github.com/Rose-Wine/lifolio/releases/tag/android-updates)
 
-**Project Status:** Planning / Initial Development  
-**Project Name:** Lifolio  
-**Project Type:** Personal Life Management & Digital Journal  
-**Initial Platform:** Responsive Web Application  
-**Proposed Stack:** MERN (MongoDB, Express.js, React, Node.js)
+Lifolio is a personal diary that writes a first draft of your day. Check off a task, log a walk or save a little moment, and Lifolio gathers those details into a dated entry. Add a reflection in your own words, then turn back through the pages whenever you like.
 
----
+![My Day in light mode with sleep, steps, tasks and calendar events](docs/screenshots/my-day.png)
+
+## Get started
+
+- **Android 14 or newer** — [Download Lifolio.apk](https://github.com/Rose-Wine/lifolio/releases/download/android-updates/Lifolio.apk) on your phone, open the file and follow Android’s installation prompts. If you already use Lifolio, install it over the existing app. Interface updates apply on a fresh launch after downloading. Native updates prompt you to install a new APK.
+- **Desktop** — [Open the website](https://lifolio.onrender.com/) and choose **Install on desktop** from the sign-in screen or profile menu. On Windows, you can also save a shortcut to your desktop.
+- **iPhone or iPad** — Open the website in Safari and choose **Share → Add to Home Screen**.
+
+Use the same account across devices. To write without internet, enable **Offline access** in the profile menu on a trusted device. Saved changes sync when you reopen Lifolio online.
+
+## Inside the journal
+
+**My diary** opens as a two-page book on desktop and a single notebook page on mobile. Choose **Export PDF** to save a date range. PDFs contain readable text, so store them privately.
+
+![My diary in dark mode with a daily summary on the left and a personal reflection on the right](docs/screenshots/diary.png)
+
+### On your phone
+
+| My Day | My diary | Reports |
+| :---: | :---: | :---: |
+| ![Mobile planner with steps and sleep](docs/screenshots/mobile.png) | ![Single-page diary with Little Moments](docs/screenshots/mobile-diary.png) | ![Monthly spending and step charts](docs/screenshots/mobile-reports.png) |
+
+*Screenshots use fictional journal entries.*
+
+- **Plan and track progress.** Link tasks to monthly goals and milestones. Record spending in Myanmar kyat, set budgets and keep a history of belongings.
+- **Follow daily activity.** Record sleep and steps manually, or connect Health Connect in the Android app to import step totals.
+- **Look back.** Explore weekly and monthly reports or open **Year in Review** for memories, achievements and statistics.
+- **Keep a private copy.** Choose **Backup & restore** in the profile menu to save an encrypted backup with attachments. Restore missing entries using the same account. Keep your recovery key somewhere safe.
+
+Built with React, Express, Node.js and MongoDB, with a Java Android app. See the [Android build guide](android/README.md) and [privacy notes](PRIVACY.md).
+
+<details>
+<summary>Original product vision and development roadmap</summary>
+
+The original plan below includes ideas that may differ from the current release.
 
 # 1. Project Overview
 
@@ -576,3 +604,5 @@ It is a personal digital journal that brings together everyday activities, exper
 The central purpose is to help users create a meaningful record of their lives, one day at a time.
 
 **A life is made of more than achievements and completed tasks. Every ordinary day deserves a page too.**
+
+</details>
