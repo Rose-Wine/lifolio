@@ -32,7 +32,7 @@ Switch to **Dark mode** in your profile menu. Lifolio remembers your choice on t
 
 | My Day | My diary | Reports |
 | :---: | :---: | :---: |
-| ![Mobile planner with steps and sleep](docs/screenshots/mobile.png) | ![Single-page diary with Little Moments](docs/screenshots/mobile-diary.png) | ![Monthly spending and step charts](docs/screenshots/mobile-reports.png) |
+| ![Mobile planner with steps and sleep](docs/screenshots/mobile.png) | ![Single-page diary in light mode with Little Moments](docs/screenshots/mobile-diary-light.png) | ![Monthly spending and step charts](docs/screenshots/mobile-reports.png) |
 
 *Screenshots use fictional journal entries.*
 
