@@ -30,6 +30,9 @@ import {Auth} from './Auth'
 import {ThemeButton} from './ThemeButton'
 import './theme.css'
 import {InstallButton} from './Install'
+import {BackupPanel,PdfPanel,DiarySummary} from './Archive.jsx'
+import {restoreBatches} from './archive.js'
+import {Archive,FileDown} from 'lucide-react'
 import './mobile.css'
 import {FileOwner} from './Journey'
 
@@ -79,7 +82,7 @@ function Modal({title,close,children}){
   </dialog>
 }
 
-function ProfileMenu({name,photo,email,settings,profile,logout,lockJournal,offline,enabled}){
+function ProfileMenu({name,photo,email,settings,profile,logout,lockJournal,offline,enabled,backup}){
   const [open,setOpen]=useState(false)
   const wrap=useRef(null)
   const toggle=useRef(null)
@@ -103,6 +106,7 @@ function ProfileMenu({name,photo,email,settings,profile,logout,lockJournal,offli
       <button onClick={()=>{setOpen(false);profile()}}><UserRound size={16}/>View profile</button>
       <button onClick={()=>{setOpen(false);settings()}}><Settings size={16}/>Profile settings</button>
       <ThemeButton/>
+      <button onClick={()=>{setOpen(false);backup()}}><Archive size={16}/>Backup &amp; restore</button>
       <button onClick={()=>{setOpen(false);offline()}}><CloudOff size={16}/>Offline access{enabled?' · On':''}</button>
       <InstallButton/>
       <button onClick={lockJournal}><BookOpen size={16}/>Lock journal</button>
@@ -123,6 +127,7 @@ function App({user,logout,saveProfile,lockJournal}){
   const [ready,setReady]=useState(false)
   const [busy,setBusy]=useState(false)
   const [problem,setProblem]=useState('')
+  const [restored,setRestored]=useState('')
   const locked=useRef(false)
   const device=useOffline(user,today,setJournal,setReady,setProblem)
   const db={...journal,...user}
@@ -318,7 +323,7 @@ function App({user,logout,saveProfile,lockJournal}){
   </div><p className="legend"><Plus size={16}/> Add event · Select a date to open its diary. <i/> Activity <BookOpen size={16}/> Reflection</p></section>
   const diary=<Journal activity={activitySummary(sleep,steps?.steps)} dateNav={nav()} todayPage={()=>go('My diary',today)} turn={n=>go('My diary',shift(day,n))} day={day} today={today} tasks={tasks} events={events} expenses={expenses} belongings={list('Belonging')} memories={list('Memory')} keepsakes={keepsakes} reflection={db.reflections[day]} openReflection={()=>edit({type:'Personal reflection',date:day})}/>
   const reports=<React.Suspense fallback={<p>Loading reports…</p>}>
-    <Reports db={db} day={day} today={today} go={date=>go('Reports',date)} calendar={date=>go('Calendar',date)} edit={edit}/>
+    <Reports db={db} day={day} today={today} go={date=>go('Reports',date)} calendar={date=>go('Calendar',date)} diary={date=>go('My diary',date)} edit={edit}/>
   </React.Suspense>
   const matches=value=>value.toLowerCase().includes(query.trim().toLowerCase())
   const hits=[...rows,...Object.entries(db.reflections).map(([date,title])=>({date,title,type:'Reflection'}))].filter(r=>r.title&&matches([r.title,typeLabel(r.type),r.date,r.category,r.notes,r.giver,r.acquisition].join(' '))).sort(reverse)
@@ -372,7 +377,7 @@ function App({user,logout,saveProfile,lockJournal}){
         {page==='My diary'&&dayLink}
         <button aria-label="Quick add" title="Quick add" className={page==='My diary'?'mobile quickAdd':'primary quickAdd'} onClick={()=>edit({type:'Quick add'})}><Plus size={18}/><span>Quick add</span></button>
         <ProfileMenu name={db.name} photo={db.photo} email={user.email} settings={settings} profile={()=>go('My profile')}
-          logout={signOut} lockJournal={lockJournal} enabled={device.enabled} offline={()=>edit({type:'Offline access'})}/>
+          logout={signOut} lockJournal={lockJournal} enabled={device.enabled} offline={()=>edit({type:'Offline access'})} backup={()=>edit({type:'Backup & restore'})}/>
       </header>
       <div className="pageContent">
         {mottoButton}
@@ -381,6 +386,8 @@ function App({user,logout,saveProfile,lockJournal}){
           {page==='My diary'&&dayLink}
         </div>
         {!modal&&issue}
+        {restored&&<div className="syncNotice" role="status">{restored}<button className="link" onClick={()=>setRestored('')}>Dismiss</button></div>}
+        {page==='My diary'&&<div className="diaryExport"><button className="outline" onClick={()=>edit({type:'Export diary PDF'})}><FileDown size={16}/>Export PDF</button></div>}
         {device.status&&<div className="syncNotice" role="status">
           <Cloud size={16}/>{device.status}
           <button className="link" onClick={()=>edit({type:'Offline access'})}>{device.review?'Review':'Details'}</button>
@@ -403,7 +410,17 @@ function App({user,logout,saveProfile,lockJournal}){
       {issue}
       {busy&&<small role="status">Saving…</small>}
       <div inert={busy}>
-      {modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
+      {modal.type==='Export diary PDF'?<PdfPanel journal={journal} day={day} today={today}/>:
+      modal.type==='Backup & restore'?<BackupPanel user={user} journal={journal} device={device} restore={(plan,profile)=>deviceAction(async()=>{
+        if(!navigator.onLine||device.pending)throw new Error('Reconnect and finish syncing before restoring.')
+        let current=journal
+        for(const batch of restoreBatches(plan)){
+          current=await device.save(current,batch.merge(current),batch.files,true)
+        }
+        if(profile)await saveProfile(profile)
+        setRestored('Restored '+plan.count+' '+(plan.count===1?'entry':'entries')+(profile?' and your profile':'')+'.')
+      })}/>:
+      modal.type==='Offline access'?<OfflinePanel device={device} journal={journal} run={deviceAction}/>:
       ['Sleep','Steps'].includes(modal.type)?<ActivityEditor item={modal} today={today} phone={phone} close={close}
         commit={fields=>save({rows:activityRows(rows,modal.type,modal.date,fields)})}/>:
       modal.type==='Quick add'?Object.entries(types).map(([type,Icon])=><button className="row" key={type} onClick={()=>add(type)}><Icon/><span className="fill">{typeLabel(type)}</span><ChevronRight/></button>):
@@ -469,31 +486,6 @@ function Journal(props){
   </article>
 }
 
-function DiarySummary({day,today,activity,tasks,events,expenses,belongings,memories,keepsakes}){
-  const join=items=>new Intl.ListFormat('en').format(items)
-  const taskText=(status,intro)=>{
-    const names=tasks.filter(r=>r.status===status).map(r=>'“'+r.title+'”')
-    return names.length?intro+join(names)+'. ':''
-  }
-  return <>
-    {activity&&<p>{activity}</p>}
-    {!activity&&!tasks.length&&!events.length&&!expenses.length&&!memories.length&&!keepsakes.length&&!belongings.length&&<p>A quiet page. What do I want to remember?</p>}
-    {!!tasks.length&&<p>{taskText('Completed','I finished ')}{taskText('Postponed','I saved these for another day — ')}{taskText('Pending',day>today?'I’m planning on ':day===today?'Still on my list — ':'Left on my list — ')}</p>}
-    {!!events.length&&<p>{events.map(r=>{
-      const time=r.time?' at '+clock(r.time):''
-      if(r.status==='Attended')return 'I went to '+r.title+time+'. '
-      if(r.status==='Missed')return 'I missed '+r.title+time+'. '
-      if(r.status==='Cancelled')return r.title+time+' was cancelled. '
-      return (day<today?'I had ':'I have ')+r.title+' on my calendar'+time+'. '
-    })}</p>}
-    {!!expenses.length&&<p>I spent {money(total(expenses))} in all — {join(expenses.map(r=>r.title+' ('+money(r.amount)+')'))}.</p>}
-    {belongings.filter(r=>!expenses.some(e=>e.belongingId===r.id)).map(r=><p key={r.id}>{r.acquisition==='Purchased'?'I bought ':r.acquisition==='Gift'?'I received a gift — ':'I got '}{r.title}{r.giver?' from '+r.giver:''}.</p>)}
-    {keepsakes.map(r=><p key={r.id}>{r.type==='Achievement'?'A moment I want to remember — ':r.completed?'I reached a milestone — ':'My target for this day — '}<em>{r.title}</em>. {r.notes}</p>)}
-    {!!memories.length&&<h3>Little Moments</h3>}
-    {memories.map(r=><p key={r.id}>{r.title}{r.notes&&<><br/>{r.notes}</>}</p>)}
-  </>
-}
-
 function DiarySheet({day,today,reflection,openReflection,turn,todayPage,...summary}){
   return <div className="diarySheet">
     <div className="diaryDate">
@@ -509,7 +501,7 @@ function DiarySheet({day,today,reflection,openReflection,turn,todayPage,...summa
     </div>
     <div className="diaryLines">
       <h2><BookOpen/>My day</h2>
-      <DiarySummary {...summary} day={day} today={today}/>
+      <DiarySummary {...summary} day={day} today={today} reflection={reflection}/>
       <div className="reflectionHeading">
         <h2><Feather/>Personal reflection</h2>
         <button aria-label={reflection?.trim()?'Edit reflection':'Write reflection'} onClick={openReflection}>

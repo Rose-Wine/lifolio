@@ -7,6 +7,16 @@
 .period button{min-width:28px;min-height:36px}
 .reports .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .reports section{container-type:inline-size}
+.yearReview{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.yearStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,46%),1fr));gap:18px 12px;margin:22px 0}
+.yearStats dt{font-size:13px;color:var(--quiet)}
+.yearStats dd{margin:4px 0 0;font:500 19px Lora,serif;overflow-wrap:anywhere}
+.yearReview h3{font:500 18px Lora,serif;margin:22px 0 4px;color:var(--green)}
+.yearReview .row small{display:block}
+.yearBars{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;border-top:1px solid var(--rule);padding:20px 0 8px;font-size:clamp(10px,3.5cqw,13px)}
+.yearBars div{display:grid;justify-items:center;gap:5px;min-width:0}
+.yearBars i{width:min(60%,32px);background:var(--chart-green,var(--green));border-radius:4px 4px 0 0}
+@media(max-width:400px){.reports .switch button{padding-inline:7px;font-size:13px}}
 .spendingTrend,.goalReport{grid-column:1/-1}
 .goalReport .progress strong{flex:none;color:var(--green)}
 .goalReport .row small{color:var(--green);font-weight:600}

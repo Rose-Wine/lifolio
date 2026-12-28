@@ -1,0 +1,21 @@
+.archivePanel{display:grid;gap:14px;min-width:0}
+.archivePanel h3,.archiveCheck,.diaryExport{display:flex;align-items:center;gap:8px}
+.archivePanel hr{width:100%;border:0;border-top:1px solid var(--rule)}
+.archivePanel .archiveCheck{display:flex;flex-direction:row;align-items:center}
+.archiveCheck input{width:18px;flex-shrink:0}
+.archiveDates{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+.archivePanel :is(input,label){min-width:0;max-width:100%}
+.archivePanel .primary{justify-self:start}
+.diaryExport{justify-content:flex-end;margin:0 0 10px}
+#diaryPrint{display:none}
+@media print{
+  @page{size:A4;margin:20mm 19mm}
+  body:has(#diaryPrint),html:has(#diaryPrint){color-scheme:light!important;display:block!important;background:white!important;overflow:visible!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
+  body:has(#diaryPrint)>:not(#diaryPrint),body:has(#diaryPrint) dialog,body:has(#diaryPrint) dialog::backdrop,body:has(#diaryPrint)::before{display:none!important}
+  #diaryPrint{display:block;color:#302c24;font:12pt/1.65 Georgia,serif;overflow-wrap:anywhere;color-scheme:light}
+  #diaryPrint article+article{break-before:page}
+  #diaryPrint .printBrand{font:600 9pt/2 Arial,sans-serif;text-transform:uppercase;letter-spacing:2pt;color:#874528;border-bottom:1pt solid #bb9561;padding-bottom:2mm}
+  #diaryPrint h1{font:normal 23pt/1.3 Georgia,serif;color:#38432d;margin:6mm 0;break-after:avoid}
+  #diaryPrint :is(h2,h3){display:block;color:#784328;font:italic 16pt/1.4 Georgia,serif;margin:8mm 0 2mm;break-after:avoid}
+  #diaryPrint p{white-space:pre-wrap;color:inherit;font:inherit;margin:0 0 3mm;orphans:3;widows:3}
+}

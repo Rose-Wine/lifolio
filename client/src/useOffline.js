@@ -108,9 +108,9 @@ export function useOffline(user,today,setJournal,setReady,setProblem){
     }
   },[pending,conflict])
 
-  async function save(journal,patch,files){
+  async function save(journal,patch,files,onlineOnly=false){
     const previous=current.current
-    if(previous&&!files?.size){
+    if(previous&&!files?.size&&!onlineOnly){
       const updated=await deviceRecord(id,value=>{
         checkRevision(value,previous.revision)
         if(trustedAccount()!==id)throw new Error('Sign in again before saving.')
@@ -121,6 +121,7 @@ export function useOffline(user,today,setJournal,setReady,setProblem){
     }
     if(!navigator.onLine)throw new Error(files?.size?'Reconnect before uploading files.':'Enable Offline access in your profile while connected first.')
     if(previous?.queue.length)throw new Error('Wait for pending changes to sync before uploading files.')
+    if(previous&&onlineOnly&&previous.journal!==journal)throw new Error('Journal changed. Reopen your backup before restoring.')
     const next=await persist(id,journal,patch,files)
     if(previous){
       show(await deviceRecord(id,value=>{
@@ -128,6 +129,7 @@ export function useOffline(user,today,setJournal,setReady,setProblem){
         return snapshot(user,next)
       }))
     }else setJournal({...next,importWarning:journal.importWarning})
+    return next
   }
   async function enable(journal){
     if(!navigator.onLine)throw new Error('Connect to the internet to set up offline access.')
