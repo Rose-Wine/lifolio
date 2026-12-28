@@ -7,6 +7,7 @@ import {money,pretty} from './data'
 import {reportRange,summarize} from './reportData'
 import {countLabel} from './progress.js'
 import './reports.css'
+import Review from './Review.jsx'
 
 const green='var(--chart-green)', gold='var(--chart-gold)', light='var(--chart-track)', red='var(--chart-red)'
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2})
@@ -96,8 +97,10 @@ function Ring({slices,label,caption}){
   </div>
 }
 
-export default function Reports({db,day,today,go,edit,calendar}){
+export default function Reports({db,day,today,go,edit,calendar,diary}){
   const [weekly,setWeekly]=useState(false)
+  const [annual,setAnnual]=useState(false)
+  if(annual)return <Review {...{db,day,today,go,diary,edit}} back={()=>setAnnual(false)}/>
   const range=reportRange(day,weekly)
   const {start,end,move,budgetKey}=range
   const format=date=>pretty(date,{month:'short',day:'numeric',year:'numeric'})
@@ -115,7 +118,8 @@ export default function Reports({db,day,today,go,edit,calendar}){
   return <div className="reports">
     <div className="reportNav">
       <div className="switch">{['Weekly','Monthly'].map((label,i)=>
-        <button key={label} aria-pressed={weekly===(i===0)} onClick={()=>setWeekly(i===0)}>{label}</button>)}</div>
+        <button key={label} aria-pressed={weekly===(i===0)} onClick={()=>setWeekly(i===0)}>{label}</button>)}
+        <button aria-pressed="false" onClick={()=>setAnnual(true)}>Year in Review</button></div>
       <div className="period">
         <button aria-label={'Previous '+period} onClick={()=>go(move(-1))}><ChevronLeft/></button>
         <h2>{title}</h2>

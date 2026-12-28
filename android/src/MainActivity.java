@@ -18,6 +18,7 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://lifolio.onrender.com";
     private WebView web;
     private Updates updates;
+    private JournalFiles journalFiles;
     private ValueCallback<Uri[]> chooser;
     private String pending;
     private LocalDate start;
@@ -82,6 +83,8 @@ public final class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new StepsBridge(),"LifolioSteps");
         web.addJavascriptInterface(updates,"LifolioUpdates");
+        journalFiles=new JournalFiles(this,web);
+        web.addJavascriptInterface(journalFiles,"LifolioFiles");
         updates.start(()->web.loadUrl(ORIGIN+"/"));
     }
 
@@ -103,6 +106,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==JournalFiles.SAVE)journalFiles.finishSave(result==RESULT_OK&&data!=null?data.getData():null);
         if(code==2&&chooser!=null){
             Uri[] files=WebChromeClient.FileChooserParams.parseResult(result,data);
             if(files!=null)for(Uri file:files){
@@ -136,6 +140,8 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){
         web.removeJavascriptInterface("LifolioSteps");
         web.removeJavascriptInterface("LifolioUpdates");
+        web.removeJavascriptInterface("LifolioFiles");
+        journalFiles.clear();
         updates.close();
         ((ViewGroup)web.getParent()).removeView(web);
         web.destroy();
