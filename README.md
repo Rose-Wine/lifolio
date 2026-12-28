@@ -18,7 +18,15 @@ Use the same account across devices. To write without internet, enable **Offline
 
 **My diary** opens as a two-page book on desktop and a single notebook page on mobile. Choose **Export PDF** to save a date range. PDFs contain readable text, so store them privately.
 
-![My diary in dark mode with a daily summary on the left and a personal reflection on the right](docs/screenshots/diary.png)
+![My diary in light mode with a daily summary on the left and a personal reflection on the right](docs/screenshots/diary-light.png)
+
+### Dark mode
+
+Switch to **Dark mode** in your profile menu. Lifolio remembers your choice on this device.
+
+| My Day | My diary |
+| :---: | :---: |
+| ![My Day in dark mode with a fireplace and daily planner](docs/screenshots/my-day-dark.png) | ![Two-page diary in dark mode](docs/screenshots/diary.png) |
 
 ### On your phone
 
